@@ -125,6 +125,19 @@ export function parseScript(text: string): Script {
     const from = at;
     if (text[at] === '{') {
       json(from);
+      // Only a comment may follow on the same statement.
+      while (at < text.length && isSpace(text[at]!)) at += 1;
+      if (text[at] === '#')
+        while (at < text.length && text[at] !== '\n') at += 1;
+      if (at < text.length && !isBreak(text[at]!)) {
+        const rest = at;
+        while (at < text.length && !isBreak(text[at]!)) at += 1;
+        errors.push({
+          from: rest,
+          to: at,
+          message: 'Put ";" between a JSON command and the next one.',
+        });
+      }
       continue;
     }
     const words: Word[] = [];

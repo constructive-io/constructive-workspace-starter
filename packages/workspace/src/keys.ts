@@ -1,9 +1,9 @@
 import type { CommandInput } from './args.ts';
 import type { KeyBinding, KeyWhen } from './extension.ts';
 import {
-  findPane,
   panesIn,
   type KeyOrder,
+  type LayoutNode,
   type PaneNode,
   type WorkspaceState,
 } from './model.ts';
@@ -153,12 +153,22 @@ export function keyLevel(binding: KeyBinding): KeyLevel {
 }
 
 // The pane keys go to: the top pane of the overlay when there is one,
-// else the focused pane.
+// else the focused pane, else the active one. A hidden pane gets no keys.
 function paneInUse(state: WorkspaceState): PaneNode | undefined {
-  return (
-    state.overlay.at(-1) ??
-    (state.focus !== null ? findPane(state, state.focus) : undefined)
-  );
+  const top = state.overlay.at(-1);
+  if (top) return top;
+  const id = state.focus ?? state.active;
+  if (id === null) return undefined;
+  const shown = (node: LayoutNode | null): PaneNode | undefined => {
+    if (!node || node.hidden || node.type === 'content') return undefined;
+    if (node.type === 'pane') return node.id === id ? node : undefined;
+    for (const child of node.children) {
+      const found = shown(child);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return shown(state.frame) ?? shown(state.content);
 }
 
 // The path a key takes, innermost level first.

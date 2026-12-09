@@ -67,7 +67,7 @@ export default defineExtension({
         id: arg
           .string()
           .optional()
-          .describe('The pane; the focused one when left out')
+          .describe('The pane; the one in use when left out')
           .options((store) =>
             panesIn(store.getState().content)
               .filter((p) => p.kind === 'hello.greeting')
@@ -75,7 +75,8 @@ export default defineExtension({
           ),
       },
       run(store, { id }) {
-        const target = id ?? store.getState().focus;
+        const { focus, active } = store.getState();
+        const target = id ?? focus ?? active;
         const found = target ? findPane(store.getState(), target) : undefined;
         if (found?.kind !== 'hello.greeting')
           throw new Error('Greet needs a greeting pane.');
@@ -99,10 +100,11 @@ export default defineExtension({
       description: 'Clears what is selected in the pane in use.',
       history: false,
       run(store, _args, { key }) {
-        const { focus } = store.getState();
+        const { focus, active } = store.getState();
+        const id = focus ?? active;
         // Run by a key with nothing to do, the key goes on to the next level.
-        if (!focus) return key?.pass();
-        store.run('workspace.select', { id: focus, items: [] });
+        if (!id) return key?.pass();
+        store.run('workspace.select', { id, items: [] });
       },
     }),
   },

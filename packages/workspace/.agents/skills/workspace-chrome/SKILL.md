@@ -25,7 +25,7 @@ frames: {
 },
 ```
 
-The app picks one: `createWorkspaceStore({ frame: 'chrome.default' })`. `workspace.frame name=chrome.bare` switches at run time; the content is untouched. Switching layout never touches the frame.
+The app picks one: `createWorkspaceStore({ frame: 'chrome.default' })`. `frame chrome.bare` on the command line switches at run time; the content is untouched. Switching layout never touches the frame.
 
 ## A bar
 

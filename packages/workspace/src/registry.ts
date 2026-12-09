@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 
 import {
   API_VERSION,
-  type CommandDefinition,
+  type AnyCommand,
   type FrameDefinition,
   type KeyBinding,
   type LayoutDefinition,
@@ -18,7 +18,9 @@ export type Refused = { id: string; reason: string };
 export type Registry = {
   readonly extensions: readonly WorkspaceExtension[];
   readonly panes: ReadonlyMap<string, PaneDefinition>;
-  readonly commands: ReadonlyMap<string, CommandDefinition>;
+  readonly commands: ReadonlyMap<string, AnyCommand>;
+  // The name each command was registered under, to run one by its definition.
+  readonly commandNames: ReadonlyMap<AnyCommand, string>;
   readonly layouts: ReadonlyMap<string, LayoutDefinition>;
   readonly frames: ReadonlyMap<string, FrameDefinition>;
   readonly nodes: ReadonlyMap<string, NodeType>;
@@ -70,7 +72,8 @@ export function createRegistry(
   const accepted: WorkspaceExtension[] = [];
   const refused: Refused[] = [];
   const panes = new Map<string, PaneDefinition>();
-  const commands = new Map<string, CommandDefinition>();
+  const commands = new Map<string, AnyCommand>();
+  const commandNames = new Map<AnyCommand, string>();
   const layouts = new Map<string, LayoutDefinition>();
   const frames = new Map<string, FrameDefinition>();
   const nodes = new Map<string, NodeType>();
@@ -89,8 +92,10 @@ export function createRegistry(
     const named = (name: string) => `${extension.id}.${name}`;
     for (const [name, pane] of Object.entries(extension.panes ?? {}))
       panes.set(named(name), pane);
-    for (const [name, command] of Object.entries(extension.commands ?? {}))
+    for (const [name, command] of Object.entries(extension.commands ?? {})) {
       commands.set(named(name), command);
+      if (!commandNames.has(command)) commandNames.set(command, named(name));
+    }
     for (const [name, layout] of Object.entries(extension.layouts ?? {}))
       layouts.set(named(name), layout);
     for (const [name, frame] of Object.entries(extension.frames ?? {}))
@@ -107,6 +112,7 @@ export function createRegistry(
     extensions: accepted,
     panes,
     commands,
+    commandNames,
     layouts,
     frames,
     nodes,

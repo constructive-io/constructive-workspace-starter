@@ -2,6 +2,7 @@ import { lazy } from 'react';
 
 import {
   API_VERSION,
+  arg,
   defineCommand,
   defineExtension,
   definePane,
@@ -32,18 +33,19 @@ export default defineExtension({
   },
   commands: {
     // Registered as `hello.greet`.
-    greet: defineCommand<{ id?: string }>({
+    greet: defineCommand({
       title: 'Greet',
       description: 'Counts one more greeting in a greeting pane.',
-      params: {
-        id: {
-          type: 'string',
-          description: 'The pane; the focused one when left out',
-          options: (store) =>
+      args: {
+        id: arg
+          .string()
+          .optional()
+          .describe('The pane; the focused one when left out')
+          .options((store) =>
             panesIn(store.getState().content)
               .filter((p) => p.kind === 'hello.greeting')
-              .map((p) => p.id),
-        },
+              .map((p) => p.id)
+          ),
       },
       run(store, { id }) {
         const target = id ?? store.getState().focus;

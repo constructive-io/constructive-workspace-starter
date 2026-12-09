@@ -85,7 +85,7 @@ layouts: {
 },
 ```
 
-`workspace.layout name=pricing.compare` applies it. The frame (bars) stays.
+`layout pricing.compare` on the command line applies it. The frame (bars) stays.
 
 ## When a pane does not appear
 

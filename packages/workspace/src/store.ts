@@ -1,4 +1,15 @@
-import type { CommandArgs, WorkspaceExtension } from './extension.ts';
+import {
+  checkArgs,
+  type ArgShape,
+  type CommandInput,
+  type InputOf,
+} from './args.ts';
+import type {
+  CommandDefinition,
+  CommandResult,
+  WorkspaceExtension,
+  WorkspaceServices,
+} from './extension.ts';
 import type { JsonObject } from './json.ts';
 import { emptyState, idsIn, withIds, type WorkspaceState } from './model.ts';
 import { createRegistry, type Registry } from './registry.ts';
@@ -7,6 +18,13 @@ import { workspaceExtension } from './workspace-extension.ts';
 export type ChangeOptions = {
   // False keeps the change out of undo. Focus and overlays use this.
   history?: boolean;
+};
+
+export type RunOptions = {
+  // Aborting it tells an async command to stop.
+  signal?: AbortSignal;
+  // Gets each line the command prints, as it prints it.
+  print?: (text: string) => void;
 };
 
 export type WorkspaceStore = {
@@ -20,8 +38,21 @@ export type WorkspaceStore = {
     change: (state: WorkspaceState) => WorkspaceState,
     options?: ChangeOptions
   ): void;
-  // Runs a registered command by its full name.
-  run(command: string, args?: CommandArgs): void;
+  // Runs a registered command, by its definition (typed) or its full name.
+  // Throws when the command refuses. Gives what the command gives: text or
+  // nothing, or a promise of that when the command is async.
+  run<Shape extends ArgShape, Result extends CommandResult>(
+    command: CommandDefinition<Shape, Result>,
+    ...rest: {} extends InputOf<Shape>
+      ? [args?: InputOf<Shape>, options?: RunOptions]
+      : [args: InputOf<Shape>, options?: RunOptions]
+  ): Result;
+  run(
+    command: string,
+    args?: CommandInput,
+    options?: RunOptions
+  ): CommandResult;
+  readonly services: WorkspaceServices;
   undo(): void;
   redo(): void;
   canUndo(): boolean;
@@ -37,6 +68,8 @@ export type WorkspaceOptions = {
   layout?: string;
   // A saved state to start from instead.
   state?: WorkspaceState;
+  // What commands reach outside the workspace with. See WorkspaceServices.
+  services?: WorkspaceServices;
   // How many changes undo remembers.
   historyLimit?: number;
 };
@@ -63,6 +96,8 @@ export function createWorkspaceStore(
   const past: Snapshot[] = [];
   const future: Snapshot[] = [];
   let state = options.state ?? emptyState();
+  const services = options.services ?? ({} as WorkspaceServices);
+  const never = new AbortController().signal;
 
   const emit = () => listeners.forEach((listener) => listener());
   const restore = (from: Snapshot[], to: Snapshot[]) => {
@@ -93,14 +128,41 @@ export function createWorkspaceStore(
       state = next;
       emit();
     },
-    run(name, args = {}) {
-      const command = registry.commands.get(name);
-      if (!command) throw new Error(`There is no command "${name}".`);
-      for (const [param, spec] of Object.entries(command.params ?? {}))
-        if (spec.required && args[param] === undefined)
-          throw new Error(`"${name}" needs ${param}.`);
-      command.run(store, args);
+    run(
+      command: string | CommandDefinition,
+      input: CommandInput = {},
+      options: RunOptions = {}
+    ): never {
+      const name =
+        typeof command === 'string'
+          ? command
+          : registry.commandNames.get(command);
+      const definition = name ? registry.commands.get(name) : undefined;
+      if (!name || !definition)
+        throw new Error(
+          typeof command === 'string'
+            ? `There is no command "${command}".`
+            : `"${command.title}" is not registered: add it to an extension's commands.`
+        );
+      const args = checkArgs(name, definition.args ?? {}, input);
+      const printed: string[] = [];
+      const said = (output: string | void) =>
+        [...printed, ...(output ? [output] : [])].join('\n') || undefined;
+      const result = definition.run(store, args, {
+        name,
+        services,
+        signal: options.signal ?? never,
+        print(text) {
+          if (options.print) options.print(text);
+          else printed.push(text);
+        },
+      });
+      // The overloads give callers the type; here it is one of the two.
+      return (
+        result instanceof Promise ? result.then(said) : said(result)
+      ) as never;
     },
+    services,
     undo: () => restore(past, future),
     redo: () => restore(future, past),
     canUndo: () => past.length > 0,

@@ -9,7 +9,7 @@ import {
 
 import { PaneFrame, panes } from './panes.tsx';
 
-export { attempt, findCommand, readArgs, runLine, words } from './run.ts';
+export { attempt, submit } from './panes.tsx';
 
 // The default chrome. Nothing here is special to the core: leave this
 // extension out, or register another frame, and the workspace has other

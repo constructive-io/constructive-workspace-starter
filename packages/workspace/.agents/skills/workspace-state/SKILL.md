@@ -64,19 +64,23 @@ From `@constructive-workspace/core/react`. All are built on `useSyncExternalStor
 
 ```tsx
 const focus = useWorkspace((state) => state.focus);
+const ids = useWorkspace(
+  (s) => panesIn(s.content).map((p) => p.id),
+  shallowEqual
+);
 const pane = usePane(id);
 const focused = useFocused(id);
-const run = useCommand();
+const run = useCommand(); // or useCommand(definition), typed
 const store = useWorkspaceStore();
 ```
 
-A selector returns something kept in the state, or a primitive. Returning a new object or array on every call (`(s) => ({ a: s.focus })`, `(s) => allPanes(s)`) re-renders forever; select the tree and derive with `useMemo` instead.
+A selector returns something kept in the state, or a primitive. One that returns a new object or array on every call (`(s) => ({ a: s.focus })`, `(s) => allPanes(s)`) re-renders forever unless it is given an equality as the second argument: `shallowEqual` for a flat object or array, or your own.
 
 A pane's `Visual` is given `pane`, `focused` and `store` as props and usually needs no hook.
 
 ## Outside React
 
-`store.getState()`, `store.subscribe(listener)`, `store.run(command, args)`. The store has no React dependency; `@constructive-workspace/core` can be used without it.
+`store.getState()`, `store.subscribe(listener)`, `store.run(command, args)`, `runLine(store, text)`. The store has no React dependency; `@constructive-workspace/core` can be used without it.
 
 ## Saving
 

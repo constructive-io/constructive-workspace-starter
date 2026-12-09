@@ -1,14 +1,53 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  CommandLineError,
+  complete,
   definePane,
+  runLine,
   setTransient,
+  type ArgShape,
+  type Completion,
+  type WorkspaceStore,
   type PaneFrameProps,
   type PaneProps,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 
-import { attempt, runLine } from './run.ts';
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+// Runs something for the chrome and keeps what it said, or what went wrong,
+// where the command line shows it. Returns whether it worked.
+export function attempt(store: WorkspaceStore, action: () => unknown): boolean {
+  try {
+    const output = action();
+    setTransient(store, 'chrome', typeof output === 'string' ? { output } : {});
+    return true;
+  } catch (error) {
+    setTransient(store, 'chrome', { error: messageOf(error) });
+    return false;
+  }
+}
+
+// Runs a line typed by the user: `open hello.greeting; focus greeting`.
+// Resolves with whether every command on it worked.
+export function submit(store: WorkspaceStore, line: string): Promise<boolean> {
+  return runLine(store, line).then(
+    (output) => {
+      setTransient(store, 'chrome', output ? { output } : {});
+      return true;
+    },
+    (error: unknown) => {
+      const output = error instanceof CommandLineError ? error.output : '';
+      setTransient(store, 'chrome', {
+        error: messageOf(error),
+        ...(output ? { output } : {}),
+      });
+      return false;
+    }
+  );
+}
 
 function TopBar({ store }: PaneProps) {
   const layoutName = useWorkspace((state) => state.layoutName);
@@ -66,7 +105,10 @@ function TopBar({ store }: PaneProps) {
 
 function CommandLine({ store }: PaneProps) {
   const [line, setLine] = useState('');
+  // What Tab found when there is more than one thing it could be.
+  const [hints, setHints] = useState<Completion[]>([]);
   const error = useWorkspace((state) => state.transient.chrome?.error);
+  const output = useWorkspace((state) => state.transient.chrome?.output);
   // What the palette hands over for the user to finish.
   const draft = useWorkspace((state) => state.transient.chrome?.draft);
   const input = useRef<HTMLInputElement>(null);
@@ -76,14 +118,34 @@ function CommandLine({ store }: PaneProps) {
     input.current?.focus();
     setTransient(store, 'chrome', {});
   }, [draft, store]);
+  const onTab = () => {
+    const { from, items } = complete(store, line);
+    if (!items.length) return;
+    // As far as every candidate agrees; all the way when there is one.
+    let shared = items[0]!.value;
+    for (const { value } of items)
+      while (!value.startsWith(shared)) shared = shared.slice(0, -1);
+    setLine(line.slice(0, from) + shared + (items.length === 1 ? ' ' : ''));
+    setHints(items.length === 1 ? [] : items);
+  };
   return (
     <form
       className="cw-bar cw-commandline"
       onSubmit={(event) => {
         event.preventDefault();
-        if (attempt(store, () => runLine(store, line))) setLine('');
+        setHints([]);
+        void submit(store, line).then((worked) => {
+          if (worked) setLine('');
+        });
       }}
     >
+      {(hints.length > 0 || typeof output === 'string') && (
+        <pre className="cw-output" aria-live="polite">
+          {hints.length > 0
+            ? hints.map((hint) => hint.value).join('  ')
+            : (output as string)}
+        </pre>
+      )}
       <span aria-hidden="true">›</span>
       <input
         ref={input}
@@ -92,7 +154,15 @@ function CommandLine({ store }: PaneProps) {
         spellCheck={false}
         autoComplete="off"
         value={line}
-        onChange={(event) => setLine(event.target.value)}
+        onChange={(event) => {
+          setLine(event.target.value);
+          setHints([]);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab' || event.shiftKey) return;
+          event.preventDefault();
+          onTab();
+        }}
       />
       {typeof error === 'string' && (
         <span role="alert" className="cw-error">
@@ -122,7 +192,10 @@ function Palette({ store }: PaneProps) {
   const choose = (id: string) => {
     const command = store.registry.commands.get(id)!;
     close();
-    const needs = Object.values(command.params ?? {}).some((p) => p.required);
+    const shape: ArgShape = command.args ?? {};
+    const needs = Object.values(shape).some(
+      (arg) => arg.spec.presence === 'required'
+    );
     // A command that needs arguments is finished on the command line.
     if (needs) setTransient(store, 'chrome', { draft: `${id} ` });
     else attempt(store, () => store.run(id));

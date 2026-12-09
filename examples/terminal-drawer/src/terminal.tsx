@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { Input } from '@constructive-io/ui/input';
 import {
   CommandLineError,
   runLine,
@@ -41,7 +42,7 @@ export default function Terminal({ focused, store }: PaneProps) {
   );
   const [line, setLine] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLSpanElement>(null);
   // The pane in use takes the keyboard: opening the drawer focuses it.
   useEffect(() => {
     if (focused) input.current?.focus();
@@ -51,12 +52,7 @@ export default function Terminal({ focused, store }: PaneProps) {
   }, [lines]);
   return (
     <form
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        fontFamily: 'ui-monospace, monospace',
-      }}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/40 font-mono text-xs"
       onSubmit={(event) => {
         event.preventDefault();
         if (!line.trim()) return;
@@ -67,20 +63,27 @@ export default function Terminal({ focused, store }: PaneProps) {
       <pre
         aria-label="Terminal output"
         aria-live="polite"
-        style={{ flex: 1, margin: 0, overflow: 'auto', whiteSpace: 'pre-wrap' }}
+        className="min-h-0 flex-1 overflow-auto px-3 py-2 leading-relaxed whitespace-pre-wrap"
       >
         {lines.join('\n')}
-        <div ref={end} />
+        <span ref={end} />
       </pre>
-      <input
-        ref={input}
-        aria-label="Terminal"
-        placeholder="keys"
-        spellCheck={false}
-        autoComplete="off"
-        value={line}
-        onChange={(event) => setLine(event.target.value)}
-      />
+      <div className="flex items-center gap-1 border-t bg-card px-2 py-1">
+        <span aria-hidden="true" className="ps-1 text-info-foreground">
+          ›
+        </span>
+        <Input
+          ref={input}
+          aria-label="Terminal"
+          placeholder="keys"
+          spellCheck={false}
+          autoComplete="off"
+          size="sm"
+          className="min-w-0 border-transparent bg-transparent before:hidden dark:bg-transparent [&_input]:font-mono [&_input]:text-xs"
+          value={line}
+          onChange={(event) => setLine(event.target.value)}
+        />
+      </div>
     </form>
   );
 }

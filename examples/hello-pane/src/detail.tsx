@@ -6,20 +6,33 @@ import { useFollowed } from '@constructive-workspace/core/react';
 // pane and what is selected there, whatever kind of pane it is.
 export default function Detail({ pane }: PaneProps) {
   const { leader, selection } = useFollowed(pane.id);
-  if (!leader) return <p>No pane to show.</p>;
+  if (!leader)
+    return <p className="p-2 text-muted-foreground">No pane to show.</p>;
   if (leader.id === pane.id)
-    return <p>Following nothing. Run: follow {pane.id}</p>;
+    return (
+      <p className="p-2 text-muted-foreground">
+        Following nothing. Run: <code>follow {pane.id}</code>
+      </p>
+    );
   return (
-    <dl data-detail-of={leader.id}>
+    <dl
+      data-detail-of={leader.id}
+      className="grid gap-1 p-2 text-sm sm:p-3 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground"
+    >
       <dt>Showing</dt>
-      <dd>
-        <code>{leader.id}</code> ({leader.kind})
+      <dd className="mb-3">
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">
+          {leader.id}
+        </code>{' '}
+        ({leader.kind})
       </dd>
       <dt>Selected there</dt>
-      <dd data-detail-selection="">{selection.join(', ') || 'nothing'}</dd>
+      <dd className="mb-3" data-detail-selection="">
+        {selection.join(', ') || 'nothing'}
+      </dd>
       <dt>Its context</dt>
-      <dd>
-        <code>{JSON.stringify(leader.context)}</code>
+      <dd className="overflow-auto rounded-lg border bg-muted/60 p-2">
+        <code className="text-xs">{JSON.stringify(leader.context)}</code>
       </dd>
     </dl>
   );

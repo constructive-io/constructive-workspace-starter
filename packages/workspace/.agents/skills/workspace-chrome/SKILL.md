@@ -85,4 +85,6 @@ Do not add markup to `<Workspace>` or special-case a pane kind in the core. If c
 
 ## Styling
 
-`@constructive-workspace/chrome/styles.css` is plain CSS with `--cw-*` variables on `[data-workspace]`; the app imports it once. The core sets only the flex layout inline.
+The shell loads Tailwind v4 and the Constructive Blocks theme in `apps/shell/src/index.css`. Use public `@constructive-io/ui` imports, including `@constructive-io/ui/workspace-kit` for surfaces, and semantic Tailwind utilities such as `bg-card` and `text-muted-foreground` instead of fixed colors. Declare Blocks as a dependency of the extension that imports it. When adding a new extension outside the shell's existing Tailwind sources, add its source to the shell's `@source` list so the build generates its utilities. The core handles only the layout and stays unstyled.
+
+Check changes in a browser in both light and dark. Capture the full workspace and the chrome states affected by the change, not just an isolated component.

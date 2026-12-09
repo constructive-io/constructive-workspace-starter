@@ -124,14 +124,19 @@ export function useCommandRun<Shape extends ArgShape>(
     Pick<CommandRun<Shape>, 'pending' | 'output' | 'error'>
   >({ pending: false, output: undefined, error: undefined });
   const going = useRef<AbortController | null>(null);
-  const stop = useCallback(() => {
+  const abort = useCallback(() => {
     going.current?.abort();
     going.current = null;
   }, []);
-  useEffect(() => stop, [stop]);
+  const stop = useCallback(() => {
+    if (!going.current) return;
+    abort();
+    setStatus({ pending: false, output: undefined, error: undefined });
+  }, [abort]);
+  useEffect(() => abort, [abort]);
   const run = useCallback(
     (args?: CommandInput) => {
-      stop();
+      abort();
       const controller = new AbortController();
       going.current = controller;
       const settle = (output: string | undefined, error?: Error) => {
@@ -161,7 +166,7 @@ export function useCommandRun<Shape extends ArgShape>(
         );
       }
     },
-    [store, command, stop]
+    [store, command, abort]
   );
   return { ...status, run: run as CommandRun<Shape>['run'], stop };
 }

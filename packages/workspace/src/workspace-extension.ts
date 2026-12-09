@@ -21,7 +21,7 @@ import {
   type PaneNode,
   type WorkspaceState,
 } from './model.ts';
-import { follow, processes, routeOf, select } from './process.ts';
+import { follow, processes, routeOf, select, tabsOf } from './process.ts';
 import type { WorkspaceStore } from './store.ts';
 
 const quiet = { history: false } as const;
@@ -156,8 +156,10 @@ export function toggleNode(
       (node) => node.id === id
     );
     if (!found) throw new Error(`There is nothing with the id "${id}".`);
-    if (found.type === 'content')
-      throw new Error('The content is not hidden; hide what is around it.');
+    if ([...walk(found)].some((node) => node.type === 'content'))
+      throw new Error('The content is not hidden; hide what is beside it.');
+    if (found.type === 'pane' && tabsOf(state, id))
+      throw new Error(`"${id}" is a tab; hide its group of tabs or close it.`);
     const hidden = show === undefined ? !found.hidden : !show;
     if (hidden === (found.hidden ?? false)) return state;
     const change = (node: LayoutNode): LayoutNode => {

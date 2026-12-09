@@ -331,4 +331,27 @@ describe('a drawer', () => {
       'There is nothing with the id "nope".'
     );
   });
+
+  it('gets no keys while hidden, and the active pane gets them unfocused', () => {
+    const { store, log } = setup(
+      [{ key: 'mod+e', command: 'demo.region', when: { region: 'frame' } }],
+      [{ key: 'mod+e', command: 'demo.pane' }]
+    );
+    store.run('workspace.focus', { id: 'drawer' });
+    dispatchKey(store, 'mod+e');
+    expect(log).toEqual([]);
+    store.update((state) => ({ ...state, focus: null, active: 'a' }));
+    dispatchKey(store, 'mod+e');
+    expect(log).toEqual(['pane']);
+  });
+
+  it('does not hide the content or one tab of a group', () => {
+    const { store } = setup([]);
+    expect(() =>
+      store.run('workspace.toggle', { id: store.getState().frame.id })
+    ).toThrow('The content is not hidden; hide what is beside it.');
+    expect(() => store.run('workspace.toggle', { id: 'b' })).toThrow(
+      '"b" is a tab; hide its group of tabs or close it.'
+    );
+  });
 });

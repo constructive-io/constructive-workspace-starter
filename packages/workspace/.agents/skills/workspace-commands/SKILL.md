@@ -220,7 +220,7 @@ A pane kind can carry its own: `definePane({ keys: [{ key: 'mod+s', command: 'fi
 
 Within one level the binding registered last is tried first. A command that throws counts as having had the key. `context.key` is only set when a key ran the command, and only works before the command's first `await`.
 
-`dispatchKey(store, 'mod+s')` is the whole model and needs no DOM, so tests call it directly; `keyBindings(store, key)` says what a key would reach. `<Workspace>` only turns a keyboard event into that call.
+`dispatchKey(store, 'mod+s')` is the whole model and needs no DOM, so tests call it directly; `keyBindings(store, key)` says what a key would reach. `<Workspace>` only turns a keyboard event into that call if the event's default has not already been prevented.
 
 ## Testing
 

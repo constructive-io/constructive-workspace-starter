@@ -20,6 +20,7 @@ import {
   usage,
 } from '../index.ts';
 import {
+  Workspace,
   WorkspaceProvider,
   shallowEqual,
   useCommand,
@@ -72,6 +73,7 @@ const demo = defineExtension({
     },
   },
   commands: { greet, tag, fetchNote },
+  keys: [{ key: 'escape', command: 'workspace.dismiss' }],
 });
 
 const make = () =>
@@ -292,6 +294,39 @@ describe('the command line', () => {
       'There is no command "dismiss".'
     );
   });
+});
+
+it('leaves Escape consumed by an overlay out of workspace key dispatch', async () => {
+  const store = make();
+  store.run('workspace.overlay', { kind: 'demo.note' });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const previous = actEnv.IS_REACT_ACT_ENVIRONMENT;
+  actEnv.IS_REACT_ACT_ENVIRONMENT = true;
+  const pressEscape = () => {
+    host.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  };
+  try {
+    await act(() => root.render(<Workspace store={store} />));
+    host.addEventListener('keydown', (event) => event.preventDefault(), {
+      once: true,
+    });
+    await act(pressEscape);
+    expect(store.getState().overlay).toHaveLength(1);
+    await act(pressEscape);
+    expect(store.getState().overlay).toHaveLength(0);
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    actEnv.IS_REACT_ACT_ENVIRONMENT = previous;
+  }
 });
 
 describe('the command hooks', () => {

@@ -11,7 +11,7 @@ import { Workspace } from '@constructive-workspace/core/react';
 // screen comes from an extension in package.json.
 const store = createWorkspaceStore({
   extensions,
-  frame: 'chrome.default',
+  frame: 'terminal.drawer',
   layout: 'hello.welcome',
 });
 

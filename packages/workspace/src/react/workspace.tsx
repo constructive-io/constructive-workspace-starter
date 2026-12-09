@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { KeyBinding } from '../extension.ts';
+import { dispatchKey, keyOf, normalizeKey } from '../keys.ts';
 import type { LayoutNode, PaneNode, Size, TabsNode } from '../model.ts';
 import { shownTab } from '../process.ts';
 import type { WorkspaceStore } from '../store.ts';
@@ -69,10 +69,16 @@ function sizeStyle(size: Size | undefined): CSSProperties {
 }
 
 function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
-  const style: CSSProperties = { display: 'flex', ...sizeStyle(node.size) };
+  // A hidden node stays mounted, so what it shows is there when it is back.
+  const style: CSSProperties = {
+    display: node.hidden ? 'none' : 'flex',
+    ...sizeStyle(node.size),
+  };
+  const hidden = node.hidden ? '' : undefined;
   if (node.type === 'split')
     return (
       <div
+        data-workspace-hidden={hidden}
         data-workspace-split={node.direction}
         style={{ ...style, flexDirection: node.direction }}
       >
@@ -84,6 +90,7 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
   if (node.type === 'tabs')
     return (
       <div
+        data-workspace-hidden={hidden}
         data-workspace-tabs={node.id}
         style={{ ...style, flexDirection: 'column' }}
       >
@@ -92,6 +99,7 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
     );
   return (
     <div
+      data-workspace-hidden={hidden}
       data-workspace-node={node.id}
       style={{ ...style, flexDirection: 'column' }}
     >
@@ -208,41 +216,24 @@ export function matchesKey(
   event: KeyboardEvent,
   mac: boolean
 ) {
-  const parts = binding.toLowerCase().split('+');
-  const key = parts.pop();
-  const want = new Set(parts);
-  const mod = mac ? event.metaKey : event.ctrlKey;
-  const other = mac ? event.ctrlKey : event.metaKey;
-  return (
-    event.key.toLowerCase() === key &&
-    mod === want.has('mod') &&
-    !other &&
-    event.shiftKey === want.has('shift') &&
-    event.altKey === want.has('alt')
-  );
+  return normalizeKey(binding, mac) === keyOf(event, mac);
 }
 
+// The only DOM in the hotkey model: a key press becomes a key string and
+// is sent along the path (see keys.ts).
 function Keys({ store }: { store: WorkspaceStore }) {
   useEffect(() => {
     const mac = /mac/i.test(navigator.platform);
     const onKey = (event: KeyboardEvent) => {
-      const binding = store.registry.keys.find((candidate: KeyBinding) =>
-        matchesKey(candidate.key, event, mac)
-      );
-      if (!binding) return;
       // A bare key belongs to whatever field is being typed in.
       const typing =
         event.target instanceof HTMLElement &&
         (event.target.isContentEditable ||
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName));
-      if (
-        typing &&
-        !/\b(mod|alt)\+/.test(binding.key) &&
-        binding.key !== 'escape'
-      )
-        return;
-      event.preventDefault();
-      store.run(binding.command, binding.args);
+      const result = dispatchKey(store, keyOf(event, mac), { typing, mac });
+      if (result.defaultPrevented) event.preventDefault();
+      for (const { command, error } of result.ran)
+        if (error) console.error(`"${command}" refused: ${error.message}`);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

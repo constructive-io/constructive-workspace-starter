@@ -2,6 +2,7 @@ import { arg } from './args.ts';
 import { describeCommand, findCommand, usage } from './command-line.ts';
 import { defineCommand, defineExtension, API_VERSION } from './extension.ts';
 import type { JsonObject } from './json.ts';
+import { describeKeys, keyPath } from './keys.ts';
 import {
   allPanes,
   findPane,
@@ -11,14 +12,16 @@ import {
   panesIn,
   updateNode,
   updatePane,
+  walk,
   withIds,
   type ContentRoot,
   type Direction,
   type Follow,
+  type LayoutNode,
   type PaneNode,
   type WorkspaceState,
 } from './model.ts';
-import { follow, processes, routeOf, select } from './process.ts';
+import { follow, processes, routeOf, select, tabsOf } from './process.ts';
 import type { WorkspaceStore } from './store.ts';
 
 const quiet = { history: false } as const;
@@ -138,6 +141,44 @@ export function closePane(store: WorkspaceStore, id?: string): void {
         : state.focus;
     return { ...state, content, focus };
   });
+}
+
+// Shows or hides a node of the frame or the content, by id. Showing it
+// focuses its first pane; hiding it gives the focus back to the content
+// pane used last. With `show` left out it is the other way from now.
+export function toggleNode(
+  store: WorkspaceStore,
+  id: string,
+  show?: boolean
+): void {
+  store.update((state) => {
+    const found = [...walk(state.frame), ...walk(state.content)].find(
+      (node) => node.id === id
+    );
+    if (!found) throw new Error(`There is nothing with the id "${id}".`);
+    if ([...walk(found)].some((node) => node.type === 'content'))
+      throw new Error('The content is not hidden; hide what is beside it.');
+    if (found.type === 'pane' && tabsOf(state, id))
+      throw new Error(`"${id}" is a tab; hide its group of tabs or close it.`);
+    const hidden = show === undefined ? !found.hidden : !show;
+    if (hidden === (found.hidden ?? false)) return state;
+    const change = (node: LayoutNode): LayoutNode => {
+      const { hidden: _, ...rest } = node;
+      return hidden ? { ...rest, hidden } : rest;
+    };
+    const inside = new Set(panesIn(found).map((pane) => pane.id));
+    const focus = hidden
+      ? state.focus !== null && inside.has(state.focus)
+        ? (state.recent.find((other) => !inside.has(other)) ?? null)
+        : state.focus
+      : (panesIn(found)[0]?.id ?? state.focus);
+    return {
+      ...state,
+      frame: updateNode(state.frame, id, change) ?? state.frame,
+      content: updateNode(state.content, id, change) as ContentRoot | null,
+      focus,
+    };
+  }, quiet);
 }
 
 // The extension the core registers itself. Its commands are the only way
@@ -367,6 +408,71 @@ export const workspaceExtension = defineExtension({
             frameName: name,
           };
         });
+      },
+    }),
+    toggle: defineCommand({
+      title: 'Show or hide a part of the workspace',
+      description:
+        'Shows a hidden pane or split, such as a drawer, and focuses it; hides one that is shown.',
+      history: false,
+      args: {
+        id: arg
+          .string()
+          .describe('The id of the pane, split or tabs')
+          .options((store) => {
+            const state = store.getState();
+            return [...walk(state.frame), ...walk(state.content)]
+              .filter((node) => node.type !== 'content')
+              .map((node) => node.id);
+          }),
+        show: arg
+          .boolean()
+          .optional()
+          .describe('--show or --no-show; left out, the other way from now'),
+      },
+      run: (store, { id, show }) => toggleNode(store, id, show),
+    }),
+    keys: defineCommand({
+      title: 'List the keys, or set the way a key travels',
+      description:
+        'Lists every key with its level and command, and the path a key takes now. With up or down, sets whether a key goes from the selection out to the workspace (up) or from the workspace in (down).',
+      history: false,
+      args: {
+        order: arg
+          .enum(['up', 'down'])
+          .optional()
+          .describe('up: innermost level first; down: the workspace first'),
+      },
+      run(store, { order }) {
+        if (order) {
+          store.update(
+            (state) =>
+              (state.keyOrder ?? 'up') === order
+                ? state
+                : { ...state, keyOrder: order },
+            quiet
+          );
+          return `Keys travel ${order}.`;
+        }
+        const state = store.getState();
+        const path = keyPath(state).map(
+          (stop) =>
+            stop.level +
+            (stop.level === 'pane' || stop.level === 'selection'
+              ? ` (${stop.pane!.id})`
+              : stop.level === 'tabs'
+                ? ` (${stop.tabs})`
+                : stop.level === 'region'
+                  ? ` (${stop.region})`
+                  : '')
+        );
+        const order_ = state.keyOrder ?? 'up';
+        return [
+          describeKeys(store),
+          `path, ${order_}: ${(order_ === 'down' ? path.reverse() : path).join(' > ')}`,
+        ]
+          .filter(Boolean)
+          .join('\n');
       },
     }),
     overlay: defineCommand({

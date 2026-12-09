@@ -1,0 +1,31 @@
+{
+  "name": "@constructive-workspace/example-terminal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An example extension: a terminal in a bottom drawer that a key opens and closes, with keys of its own while it is in use.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@constructive-workspace/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "react": "^19.2.6",
+    "@constructive-workspace/example-hello": "workspace:^"
+  }
+}

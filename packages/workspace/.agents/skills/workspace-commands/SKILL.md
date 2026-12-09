@@ -173,6 +173,8 @@ When building a line in code, write values with `quote(value)`. Better: do not b
 | `workspace.layout`                 | `name`                                  | Replaces the content with a layout                                                                                                    |
 | `workspace.frame`                  | `name`                                  | Replaces the chrome with a frame                                                                                                      |
 | `workspace.overlay`                | `kind`                                  | Shows a pane above the workspace                                                                                                      |
+| `workspace.toggle`                 | `id`, `show?`                           | Shows or hides a pane, split or tabs by id (a drawer); showing focuses it, hiding gives the focus back                                |
+| `workspace.keys`                   | `order?`                                | Lists the keys and the path a key takes now; `up` or `down` sets the way keys travel                                                  |
 | `workspace.dismiss`                |                                         | Removes the top overlay pane                                                                                                          |
 | `workspace.help`                   | `command?`                              | Lists the commands, or explains one                                                                                                   |
 | `workspace.undo`, `workspace.redo` |                                         |                                                                                                                                       |
@@ -183,7 +185,42 @@ When building a line in code, write values with `quote(value)`. Better: do not b
 keys: [{ key: 'mod+shift+e', command: 'pricing.currency', args: { code: 'EUR' } }],
 ```
 
-`mod` is Cmd on macOS and Ctrl elsewhere. A binding without `mod` or `alt` is ignored while the user is typing in a field, except `escape`.
+`mod` is Cmd on macOS and Ctrl elsewhere; `ctrl` is the Control key everywhere. A binding without `mod`, `ctrl` or `alt` is ignored while the user is typing in a field, except `escape`.
+
+### Where a key works
+
+A key travels a path, the way an event bubbles, but through the workspace's own state and not the DOM. The path starts at the pane in use (`focus`, else the active pane):
+
+`selection` (only when something is selected) › `pane` › `tabs` (only when it is in a group) › `region` (`content`, `frame` or `overlay`) › `workspace`
+
+`when` says where a binding works, and the innermost thing it names is its level. With no `when` it is at the workspace level: it works everywhere, and gets the key last.
+
+```ts
+keys: [
+  { key: 'mod+j', command: 'workspace.toggle', args: { id: 'terminal' } }, // workspace
+  { key: 'mod+w', command: 'workspace.close', when: { region: 'content' } }, // region
+  { key: 'mod+]', command: 'files.nextTab', when: { tabs: true } }, // tabs
+  { key: 'mod+s', command: 'files.save', when: { pane: 'files.editor' } }, // pane
+  { key: 'delete', command: 'files.remove', when: { pane: 'files.tree', selection: true } }, // selection
+],
+```
+
+A pane kind can carry its own: `definePane({ keys: [{ key: 'mod+s', command: 'files.save' }] })` is the same as `when: { pane: '<that kind>' }`.
+
+| What                             | How                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| The first binding that runs wins | The default. The key stops there and the host's own action for it is prevented            |
+| "Not for me"                     | The command calls `context.key?.pass()`; the key goes on as if the binding were not there |
+| Run this and the outer ones too  | `propagate: true` on the binding                                                          |
+| Stop even a propagating key      | The command calls `context.key?.stopPropagation()`                                        |
+| Keep the browser's own action    | `preventDefault: false` on the binding                                                    |
+| Prevent it though the key passed | The command calls `context.key?.preventDefault()`                                         |
+| Outermost first                  | `workspace.keys down` (state `keyOrder`); `workspace.keys up` is the default              |
+| See what a key would do          | `workspace.keys` lists every binding with its level, and the path now                     |
+
+Within one level the binding registered last is tried first. A command that throws counts as having had the key. `context.key` is only set when a key ran the command, and only works before the command's first `await`.
+
+`dispatchKey(store, 'mod+s')` is the whole model and needs no DOM, so tests call it directly; `keyBindings(store, key)` says what a key would reach. `<Workspace>` only turns a keyboard event into that call.
 
 ## Testing
 

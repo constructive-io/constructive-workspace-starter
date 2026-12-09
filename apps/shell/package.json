@@ -16,6 +16,7 @@
     "@constructive-workspace/chrome": "workspace:^",
     "@constructive-workspace/core": "workspace:^",
     "@constructive-workspace/example-hello": "workspace:^",
+    "@constructive-workspace/example-terminal": "workspace:^",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },

@@ -38,6 +38,9 @@ importers:
       '@constructive-workspace/example-hello':
         specifier: workspace:^
         version: link:../../examples/hello-pane
+      '@constructive-workspace/example-terminal':
+        specifier: workspace:^
+        version: link:../../examples/terminal-drawer
       react:
         specifier: ^19.2.6
         version: 19.3.1
@@ -61,6 +64,19 @@ importers:
         specifier: workspace:^
         version: link:../../packages/workspace
     devDependencies:
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+
+  examples/terminal-drawer:
+    dependencies:
+      '@constructive-workspace/core':
+        specifier: workspace:^
+        version: link:../../packages/workspace
+    devDependencies:
+      '@constructive-workspace/example-hello':
+        specifier: workspace:^
+        version: link:../hello-pane
       react:
         specifier: ^19.2.6
         version: 19.3.1

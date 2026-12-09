@@ -508,6 +508,10 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
               value={pane.id}
               title={pane.id}
               aria-label={title}
+              onClick={() => {
+                if (pane.id === shown.id)
+                  store.run('workspace.focus', { id: pane.id });
+              }}
               className="h-7 min-h-7 gap-1.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
             >
               <span aria-hidden="true">

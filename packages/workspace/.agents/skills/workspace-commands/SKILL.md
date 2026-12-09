@@ -1,64 +1,161 @@
 ---
 name: workspace-commands
-description: How to define and run a workspace command, declare its arguments, bind it to a key, and report errors. Use when adding a new command, wiring a button or shortcut to an action, or changing how the command line or palette behaves.
+description: How to define and run a workspace command, declare its typed arguments, make it async, run it from a component, bind it to a key, and how the command line reads, completes and explains it. Use when adding a new command, wiring a button or shortcut to an action, calling a host service from a command, or changing how the command line or palette behaves.
 ---
 
 # Commands
 
-A command is a named, typed change to the workspace. Buttons, keys, the palette, the command line and other extensions all go through `store.run(name, args)`, so there is one path to test and one place a change is named.
+A command is a named, typed action. Buttons, keys, the palette, the command line and other extensions all go through `store.run`, so there is one path to test and one place a change is named.
 
-> This is the base contract the scaffold ships. The typed command language (argument parsing, help, completion, effects) builds on it; when that lands, prefer its helpers and keep this skill in step.
+Source: `packages/workspace/src/args.ts` (arguments), `extension.ts` (`defineCommand`), `store.ts` (`run`), `syntax.ts` and `command-line.ts` (the command line).
 
 ## Define one
 
 ```ts
 import {
   API_VERSION,
+  arg,
   defineCommand,
   defineExtension,
   updateNode,
 } from '@constructive-workspace/core';
 
+export const currency = defineCommand({
+  title: 'Set currency',
+  args: {
+    code: arg.enum(['USD', 'EUR']),
+    id: arg
+      .string()
+      .optional()
+      .describe('The pane; the focused one when left out'),
+  },
+  run(store, { code, id }) {
+    // code: 'USD' | 'EUR', id: string | undefined
+    const target = id ?? store.getState().focus;
+    if (!target) throw new Error('Set currency needs a pane.');
+    store.update((state) => ({
+      ...state,
+      content: updateNode(state.content, target, (node) =>
+        node.type === 'pane'
+          ? { ...node, context: { ...node.context, currency: code } }
+          : node
+      ) as typeof state.content,
+    }));
+  },
+});
+
 export default defineExtension({
   id: 'pricing',
   apiVersion: API_VERSION,
-  commands: {
-    currency: defineCommand<{ code: string; id?: string }>({
-      title: 'Set currency',
-      params: {
-        code: { type: 'string', required: true, options: () => ['USD', 'EUR'] },
-        id: {
-          type: 'string',
-          description: 'The pane; the focused one when left out',
-        },
-      },
-      run(store, { code, id }) {
-        const target = id ?? store.getState().focus;
-        if (!target) throw new Error('Set currency needs a pane.');
-        store.update((state) => ({
-          ...state,
-          content: updateNode(state.content, target, (node) =>
-            node.type === 'pane'
-              ? { ...node, context: { ...node.context, currency: code } }
-              : node
-          ) as typeof state.content,
-        }));
-      },
-    }),
-  },
+  commands: { currency },
 });
 ```
 
-It is `pricing.currency`. `params` must have one entry per key of the argument type; their order is the order of bare words on the command line.
+It is `pricing.currency`. The `args` are declared once: they type `run`, they are what `store.run` checks, and they are the command line's syntax, help and completion. Never write the argument type by hand.
+
+## Arguments
+
+| Builder                   | `run` gets          | On a command line                              |
+| ------------------------- | ------------------- | ---------------------------------------------- |
+| `arg.string()`            | `string`            | a word, or `"two words"`                       |
+| `arg.number()`            | `number`            | `2`, `-0.5`; anything else is refused          |
+| `arg.boolean()`           | `boolean`           | `--pin`, `--no-pin`, `--pin=false`; never bare |
+| `arg.enum(['a', 'b'])`    | `'a' \| 'b'`        | one of the words                               |
+| `arg.array(arg.string())` | `readonly string[]` | every bare word that is left; declare it last  |
+| `arg.json<T>()`           | `T` (any JSON)      | JSON, or text when it is not JSON              |
+
+Each can be followed by:
+
+- `.optional()`: may be left out; `run` gets `undefined`.
+- `.default(value)`: may be left out; `run` always has a value.
+- `.describe('...')`: shown by `help` and completion.
+- `.alias('d')`: `-d` on a command line.
+- `.options((store) => [...])`: what Tab and palettes offer. An enum offers its words without it.
 
 ## Rules
 
 - **Throw to refuse.** A command that cannot run throws an `Error` whose message says what is wrong in the user's terms. Whoever ran it decides how to show it; the default chrome shows it in the command line.
 - **One `store.update` per command**, so one undo step undoes it.
 - **`history: false`** on the command documents that it changes nothing worth undoing; pass `{ history: false }` to the `update` too.
-- **`internal: true`** hides it from the palette.
+- **`internal: true`** hides it from the palette, `help` and completion.
 - **Arguments are JSON.** Take a pane id, not a pane.
 - **Do not reach around.** A command changes state through `store.update` or by running other commands; it does not touch the DOM.
+- **Return or `print` text to say something.** `run` may return a string, and `context.print(line)` adds lines as it goes. `help` does this.
+
+## Async commands and services
+
+A command that reads a file, calls a backend or starts a process is an `async run`. It reaches the outside only through `context.services`, which the host passes to the store, so the command is testable with a fake.
+
+```ts
+declare module '@constructive-workspace/core' {
+  interface WorkspaceServices {
+    files: { read(path: string, signal: AbortSignal): Promise<string> };
+  }
+}
+
+export const openFile = defineCommand({
+  title: 'Open a file',
+  args: { path: arg.string() },
+  async run(store, { path }, { services, signal, print }) {
+    print(`reading ${path}`);
+    const text = await services.files.read(path, signal);
+    if (signal.aborted) return;
+    store.run('workspace.open', { kind: 'files.editor' });
+    return `${text.length} characters`;
+  },
+});
+
+createWorkspaceStore({ extensions, services: { files } });
+```
+
+- Check `signal.aborted` after every `await` and before changing state: the user may have moved on.
+- State still changes only through `store.update` or `store.run`, after the wait.
+- `store.run` of an async command returns a promise; of any other command, the value. The type follows the definition.
+
+## Running
+
+```ts
+store.run(currency, { code: 'EUR' }); // by definition: arguments and result are typed
+store.run('pricing.currency', { code: 'EUR' }); // by name: checked when it runs
+```
+
+Prefer the definition in TypeScript. It must be registered by an extension; the name it runs under is the one it was registered with. Bad arguments throw either way: `"pricing.currency" needs code.`, `code is USD or EUR, not "GBP".`
+
+In a component, from `@constructive-workspace/core/react`:
+
+```tsx
+const setCurrency = useCommand(currency); // typed, stable
+<button onClick={() => setCurrency({ code: 'EUR' })} />;
+
+const run = useCommand(); // by name
+
+const file = useCommandRun(openFile); // async: follows the run
+<button disabled={file.pending} onClick={() => file.run({ path })} />;
+{
+  file.error?.message ?? file.output;
+}
+```
+
+`useCommandRun` gives `run`, `stop`, `pending`, `output` and `error`, stops a run that is still going when `run` is called again, and stops it when the component goes away.
+
+## The command line
+
+`runLine(store, text, options?)` runs text the user typed. It resolves with what the commands said and rejects with a `CommandLineError` (`message`, `span` into the text, and `output`: what earlier commands had said).
+
+```
+open hello.greeting --direction column; focus greeting
+```
+
+- A command is its full name, or its last part when only one command ends that way: `open` for `workspace.open`.
+- Bare words are the arguments in the order declared. Every argument also has a flag: `--code EUR`, `--code=EUR`, `-c EUR` with an alias. Camel-case names are also read as `--kebab-case`.
+- `;` or a new line separates commands. They run in order; each waits for the one before it, and the line stops at the first that fails.
+- `"double"` and `'single'` quotes keep spaces; `\` escapes one character; `#` starts a comment; `--` ends the flags.
+- `{"name": "pricing.currency", "args": {"code": "EUR"}}` runs a command written as JSON.
+- `|`, `||`, `&&` and `&` are refused, not ignored.
+
+`complete(store, text)` gives what could be typed at the end of the text and where the word being typed starts. `usage(name, command)` and `describeCommand(name, command)` give the help text; `help` and `help <command>` print it. `parseScript(text)` gives the statements and words with their positions, for highlighting.
+
+When building a line in code, write values with `quote(value)`. Better: do not build a line, call `store.run`.
 
 ## The core's commands
 
@@ -71,18 +168,8 @@ It is `pricing.currency`. `params` must have one entry per key of the argument t
 | `workspace.frame`                  | `name`               | Replaces the chrome with a frame                                |
 | `workspace.overlay`                | `kind`               | Shows a pane above the workspace                                |
 | `workspace.dismiss`                |                      | Removes the top overlay pane                                    |
+| `workspace.help`                   | `command?`           | Lists the commands, or explains one                             |
 | `workspace.undo`, `workspace.redo` |                      |                                                                 |
-
-## Running
-
-```ts
-store.run('pricing.currency', { code: 'EUR' }); // anywhere
-
-const run = useCommand(); // in a component
-run('workspace.undo');
-```
-
-On the default command line: `pricing.currency EUR`, `currency code=EUR`, or just `currency EUR` when no other command ends in `.currency`.
 
 ## Keys
 
@@ -99,6 +186,13 @@ const store = createWorkspaceStore({
   extensions: [pricing],
   layout: 'pricing.compare',
 });
-store.run('pricing.currency', { code: 'EUR', id: 'prices' });
+store.run(currency, { code: 'EUR', id: 'prices' });
 expect(findPane(store.getState(), 'prices')?.context.currency).toBe('EUR');
+
+expect(await runLine(store, 'currency EUR prices')).toBe('');
+await expect(runLine(store, 'currency GBP')).rejects.toThrow(
+  'code is USD or EUR'
+);
 ```
+
+Test the command line form of a command when its argument order or flags matter to users.

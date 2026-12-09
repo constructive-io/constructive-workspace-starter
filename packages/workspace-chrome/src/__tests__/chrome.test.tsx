@@ -11,7 +11,7 @@ import {
 } from '@constructive-workspace/core';
 import { Workspace } from '@constructive-workspace/core/react';
 
-import chrome, { attempt, runLine, words } from '../index.tsx';
+import chrome, { attempt, submit } from '../index.tsx';
 
 const demo = defineExtension({
   id: 'demo',
@@ -55,14 +55,11 @@ describe('the chrome extension', () => {
 });
 
 describe('the command line', () => {
-  it('keeps quoted words together', () => {
-    expect(words('open "a b"  c')).toEqual(['open', 'a b', 'c']);
-  });
-
-  it('runs a command by its short name with bare or named arguments', () => {
+  it('runs a line of commands by short name, with bare words or flags', async () => {
     const store = make();
-    runLine(store, 'open demo.note');
-    runLine(store, 'workspace.open kind=demo.note direction=column');
+    expect(
+      await submit(store, 'open demo.note; workspace.open demo.note -d column')
+    ).toBe(true);
     expect(panesIn(store.getState().content).map((p) => p.id)).toEqual([
       'note',
       'note-2',
@@ -70,17 +67,31 @@ describe('the command line', () => {
     ]);
   });
 
-  it('keeps what went wrong for the command line to show', () => {
+  it('keeps what went wrong for the command line to show', async () => {
     const store = make();
-    expect(attempt(store, () => runLine(store, 'open a b c'))).toBe(false);
+    expect(await submit(store, 'open a b c')).toBe(false);
     expect(store.getState().transient.chrome).toEqual({
       error: '"c" is one word too many.',
     });
-    expect(attempt(store, () => runLine(store, 'nope'))).toBe(false);
+    expect(await submit(store, 'nope')).toBe(false);
     expect(store.getState().transient.chrome).toEqual({
       error: 'There is no command "nope".',
     });
-    expect(attempt(store, () => runLine(store, 'close'))).toBe(true);
+    expect(await submit(store, 'close')).toBe(true);
     expect(store.getState().transient.chrome).toEqual({});
+  });
+
+  it('keeps what a command said, also when a later one fails', async () => {
+    const store = make();
+    expect(await submit(store, 'help close')).toBe(true);
+    expect(store.getState().transient.chrome?.output).toContain(
+      'workspace.close [id]'
+    );
+    expect(await submit(store, 'help close; focus nowhere')).toBe(false);
+    expect(store.getState().transient.chrome).toMatchObject({
+      error: 'There is no pane "nowhere".',
+      output: expect.stringContaining('workspace.close [id]'),
+    });
+    expect(attempt(store, () => store.run('workspace.undo'))).toBe(true);
   });
 });

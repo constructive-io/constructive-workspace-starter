@@ -1,3 +1,5 @@
+import { arg } from './args.ts';
+import { describeCommand, findCommand, usage } from './command-line.ts';
 import { defineCommand, defineExtension, API_VERSION } from './extension.ts';
 import type { JsonObject } from './json.ts';
 import {
@@ -100,55 +102,45 @@ export const workspaceExtension = defineExtension({
   id: 'workspace',
   apiVersion: API_VERSION,
   commands: {
-    open: defineCommand<{ kind: string; direction?: string }>({
+    open: defineCommand({
       title: 'Open a pane',
-      params: {
-        kind: {
-          type: 'string',
-          required: true,
-          description: 'The pane kind, such as hello.greeting',
-          options: (store) =>
+      args: {
+        kind: arg
+          .string()
+          .describe('The pane kind, such as hello.greeting')
+          .options((store) =>
             [...store.registry.panes]
               .filter(([, pane]) => !pane.internal)
-              .map(([kind]) => kind),
-        },
-        direction: {
-          type: 'string',
-          description: 'row (beside) or column (below)',
-          options: () => ['row', 'column'],
-        },
+              .map(([kind]) => kind)
+          ),
+        direction: arg
+          .enum(['row', 'column'])
+          .default('row')
+          .alias('d')
+          .describe('row (beside) or column (below)'),
       },
-      run(store, { kind, direction }) {
-        if (
-          direction !== undefined &&
-          direction !== 'row' &&
-          direction !== 'column'
-        )
-          throw new Error('A direction is row or column.');
-        openPane(store, kind, { direction });
-      },
+      run: (store, { kind, direction }) => openPane(store, kind, { direction }),
     }),
-    close: defineCommand<{ id?: string }>({
+    close: defineCommand({
       title: 'Close a pane',
-      params: {
-        id: {
-          type: 'string',
-          description: 'The pane to close; the focused one when left out',
-          options: (store) =>
-            panesIn(store.getState().content).map((p) => p.id),
-        },
+      args: {
+        id: arg
+          .string()
+          .optional()
+          .describe('The pane to close; the focused one when left out')
+          .options((store) =>
+            panesIn(store.getState().content).map((p) => p.id)
+          ),
       },
       run: (store, { id }) => closePane(store, id),
     }),
-    focus: defineCommand<{ id: string }>({
+    focus: defineCommand({
       title: 'Focus a pane',
       history: false,
-      params: {
-        id: {
-          type: 'string',
-          required: true,
-          options: (store) => allPanes(store.getState()).map((p) => p.id),
-        },
+      args: {
+        id: arg
+          .string()
+          .options((store) => allPanes(store.getState()).map((p) => p.id)),
       },
       run(store, { id }) {
         if (!findPane(store.getState(), id))
@@ -159,15 +151,13 @@ export const workspaceExtension = defineExtension({
         );
       },
     }),
-    layout: defineCommand<{ name: string }>({
+    layout: defineCommand({
       title: 'Switch layout',
       description: 'Replaces the content. The frame stays.',
-      params: {
-        name: {
-          type: 'string',
-          required: true,
-          options: (store) => [...store.registry.layouts.keys()],
-        },
+      args: {
+        name: arg
+          .string()
+          .options((store) => [...store.registry.layouts.keys()]),
       },
       run(store, { name }) {
         const layout = store.registry.layouts.get(name);
@@ -184,15 +174,13 @@ export const workspaceExtension = defineExtension({
         });
       },
     }),
-    frame: defineCommand<{ name: string }>({
+    frame: defineCommand({
       title: 'Switch frame',
       description: 'Replaces the chrome around the content. The content stays.',
-      params: {
-        name: {
-          type: 'string',
-          required: true,
-          options: (store) => [...store.registry.frames.keys()],
-        },
+      args: {
+        name: arg
+          .string()
+          .options((store) => [...store.registry.frames.keys()]),
       },
       run(store, { name }) {
         const frame = store.registry.frames.get(name);
@@ -208,11 +196,11 @@ export const workspaceExtension = defineExtension({
         });
       },
     }),
-    overlay: defineCommand<{ kind: string }>({
+    overlay: defineCommand({
       title: 'Show a pane above the workspace',
       history: false,
       internal: true,
-      params: { kind: { type: 'string', required: true } },
+      args: { kind: arg.string() },
       run(store, { kind }) {
         const definition = requirePane(store, kind);
         store.update((state) => {
@@ -241,6 +229,37 @@ export const workspaceExtension = defineExtension({
               : state,
           quiet
         );
+      },
+    }),
+    help: defineCommand({
+      title: 'List the commands, or explain one',
+      history: false,
+      args: {
+        command: arg
+          .string()
+          .optional()
+          .options((store) =>
+            [...store.registry.commands]
+              .filter(([, command]) => !command.internal)
+              .map(([name]) => name)
+          ),
+      },
+      run(store, { command }) {
+        const { registry } = store;
+        if (command) {
+          const name = findCommand(registry, command);
+          const definition = registry.commands.get(name)!;
+          if (definition.internal)
+            throw new Error(`There is no command "${command}".`);
+          return describeCommand(name, definition);
+        }
+        return [...registry.commands]
+          .filter(([, definition]) => !definition.internal)
+          .map(
+            ([name, definition]) =>
+              `${usage(name, definition)}  ${definition.title}`
+          )
+          .join('\n');
       },
     }),
     undo: defineCommand({

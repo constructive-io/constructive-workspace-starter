@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import type { Json, JsonObject } from './json.ts';
+import type { ArgShape, ArgsOf, CommandInput } from './args.ts';
+import type { JsonObject } from './json.ts';
 import type { LayoutDraft, PaneNode, SplitDraft, PaneDraft } from './model.ts';
 import type { NodeType } from './nodes.ts';
 import type { WorkspaceStore } from './store.ts';
@@ -48,34 +49,77 @@ export type PaneFrameProps = PaneProps & {
 };
 
 // --- commands ----------------------------------------------------------------
-// A minimal contract so that chrome never reaches into the store. The typed
-// command language (arguments, parsing, help) builds on this.
+// A command is a named, typed action. Its arguments are declared once with
+// `arg.*` (see args.ts): that gives `run` its types, `store.run` its checks,
+// and the command line its syntax, help and completion.
 
-export type ParamSpec = {
-  type: 'string' | 'number' | 'boolean';
-  description?: string;
-  required?: boolean;
-  // The values to offer, for a palette or completion.
-  options?: (store: WorkspaceStore) => readonly string[];
+// What the host gives commands to work with outside the workspace: files,
+// processes, a backend. Empty here; an app or an extension adds to it by
+// declaration merging, and the host passes the services to the store.
+//
+//   declare module '@constructive-workspace/core' {
+//     interface WorkspaceServices { files: { read(path: string): Promise<string> } }
+//   }
+export interface WorkspaceServices {}
+
+export type CommandContext = {
+  // The full name the command was registered under.
+  name: string;
+  services: WorkspaceServices;
+  // Aborted when whoever ran the command no longer wants the result.
+  signal: AbortSignal;
+  // Adds a line to what the command says. A returned string does the same.
+  print(text: string): void;
 };
 
-export type CommandArgs = { readonly [name: string]: Json | undefined };
+// What a command gives back: nothing, or text to show. A command that does
+// work outside the workspace is async and gives a promise of the same.
+export type CommandOutput = string | void;
+export type CommandResult = CommandOutput | Promise<CommandOutput>;
 
-export type CommandDefinition<Args extends CommandArgs = CommandArgs> = {
+export type CommandDefinition<
+  Shape extends ArgShape = ArgShape,
+  Result extends CommandResult = CommandResult,
+> = {
   title: string;
   description?: string;
-  // One entry per argument, in the order they are typed on a command line.
-  params?: { [Name in keyof Args]-?: ParamSpec };
+  // In the order bare words are read on a command line.
+  args?: Shape;
   // False for a command that changes nothing worth undoing.
   history?: boolean;
-  // Hidden from the palette.
+  // Hidden from the palette, help and completion.
   internal?: boolean;
-  run(store: WorkspaceStore, args: Args): void;
+  run(
+    store: WorkspaceStore,
+    args: ArgsOf<Shape>,
+    context: CommandContext
+  ): Result;
 };
 
-export function defineCommand<Args extends CommandArgs = {}>(
-  command: CommandDefinition<Args>
-): CommandDefinition<Args> {
+// `any`: a registry holds commands of every shape.
+export type AnyCommand = CommandDefinition<any, any>;
+
+export function defineCommand<
+  const Shape extends ArgShape = {},
+  Result extends CommandResult = CommandResult,
+>(command: CommandDefinition<Shape, Result>): CommandDefinition<Shape, Result> {
+  const entries = Object.entries(command.args ?? {});
+  const letters = new Set<string>();
+  entries.forEach(([name, { spec }], index) => {
+    if (spec.alias) {
+      if (letters.has(spec.alias))
+        throw new Error(`Alias -${spec.alias} is used twice (${name}).`);
+      letters.add(spec.alias);
+    }
+    const later = entries.slice(index + 1);
+    if (
+      spec.type === 'array' &&
+      later.some(([, other]) => other.spec.type !== 'boolean')
+    )
+      throw new Error(
+        `${name} is a list, so it is declared after every argument but flags.`
+      );
+  });
   return command;
 }
 
@@ -99,7 +143,7 @@ export type KeyBinding = {
   // 'mod+k', 'mod+shift+z', 'escape'. `mod` is Cmd on macOS, Ctrl elsewhere.
   key: string;
   command: string;
-  args?: CommandArgs;
+  args?: CommandInput;
 };
 
 // --- the extension -----------------------------------------------------------
@@ -110,7 +154,7 @@ export type WorkspaceExtension = {
   apiVersion: number;
   // Registered as `<id>.<name>`.
   panes?: { [name: string]: PaneDefinition<any> };
-  commands?: { [name: string]: CommandDefinition<any> };
+  commands?: { [name: string]: AnyCommand };
   layouts?: { [name: string]: LayoutDefinition };
   frames?: { [name: string]: FrameDefinition };
   // Registered as `<category>:<name>`, from each node's definition.

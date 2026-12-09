@@ -38,13 +38,13 @@ The pane is now in the top bar, the empty state and the command line (`open pric
 
 ## What is here
 
-| Path                             | What                                                                                                                                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/workspace`             | `@constructive-workspace/core`: the layout tree, the store, the typed extension contract (`defineExtension`, `definePane`, `defineCommand`, `defineNode`), and `<Workspace>` with React hooks under `/react` |
-| `packages/workspace-chrome`      | The default chrome as an extension. Replace any part of it, or leave it out                                                                                                                                  |
-| `packages/vite-plugin-workspace` | Build-time discovery of extensions                                                                                                                                                                           |
-| `examples/hello-pane`            | One pane, one command, two layouts, one node type                                                                                                                                                            |
-| `apps/shell`                     | The app                                                                                                                                                                                                      |
+| Path                             | What                                                                                                                                                                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/workspace`             | `@constructive-workspace/core`: the layout tree, the store, the typed extension contract (`defineExtension`, `definePane`, `defineCommand` with `arg.*`, `defineNode`), the command line (`runLine`, `complete`), and `<Workspace>` with React hooks under `/react` |
+| `packages/workspace-chrome`      | The default chrome as an extension. Replace any part of it, or leave it out                                                                                                                                                                                         |
+| `packages/vite-plugin-workspace` | Build-time discovery of extensions                                                                                                                                                                                                                                  |
+| `examples/hello-pane`            | One pane, one command, two layouts, one node type                                                                                                                                                                                                                   |
+| `apps/shell`                     | The app                                                                                                                                                                                                                                                             |
 
 ## For agents and for people
 

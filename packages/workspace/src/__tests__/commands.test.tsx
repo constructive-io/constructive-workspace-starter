@@ -169,6 +169,13 @@ describe('the command line', () => {
       ],
     });
     expect(parseScript('a | b').errors[0]).toMatchObject({ from: 2, to: 3 });
+    expect(parseScript('{"name": "a"} close').errors[0]).toMatchObject({
+      from: 14,
+      to: 19,
+    });
+    expect(
+      parseScript('{"name": "a"} # fine\n{"name": "b"}; c').errors
+    ).toEqual([]);
     expect(parseScript('say "oops').errors[0]?.message).toBe(
       'A quote is not closed.'
     );
@@ -269,6 +276,7 @@ describe('the command line', () => {
     expect(values('greet ann -n 2 --')).toEqual(['--tone', '--loud']);
     expect(values('open --direction=row ')).toEqual(['demo.note']);
     expect(values('nope ')).toEqual([]);
+    expect(values('overlay --')).toEqual([]);
   });
 
   it('explains a command', async () => {
@@ -280,6 +288,9 @@ describe('the command line', () => {
       '--tone, -t  one of warm, cool; default "warm"'
     );
     expect(await runLine(store, 'help')).toContain('workspace.open <kind>');
+    await expect(runLine(store, 'help dismiss')).rejects.toThrow(
+      'There is no command "dismiss".'
+    );
   });
 });
 
@@ -341,6 +352,14 @@ describe('the command hooks', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(host.textContent).toBe('reading /a\ndone');
     expect(ids(store)).toHaveLength(3);
+
+    // Stopping ends the run: no longer pending, and it opens no pane.
+    await act(() => fetching!.run({ path: '/c' }));
+    expect(host.textContent).toBe('pending');
+    await act(() => fetching!.stop());
+    expect(host.textContent).toBe('idle');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect([host.textContent, ids(store).length]).toEqual(['idle', 3]);
 
     // Going away stops the run: it opens no pane.
     await act(() => fetching!.run({ path: '/b' }));

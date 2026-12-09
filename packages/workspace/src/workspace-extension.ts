@@ -248,7 +248,10 @@ export const workspaceExtension = defineExtension({
         const { registry } = store;
         if (command) {
           const name = findCommand(registry, command);
-          return describeCommand(name, registry.commands.get(name)!);
+          const definition = registry.commands.get(name)!;
+          if (definition.internal)
+            throw new Error(`There is no command "${command}".`);
+          return describeCommand(name, definition);
         }
         return [...registry.commands]
           .filter(([, definition]) => !definition.internal)

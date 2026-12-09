@@ -358,6 +358,7 @@ export function complete(store: WorkspaceStore, text: string): Completions {
   } catch {
     return { from, items: [] };
   }
+  if (command.internal) return { from, items: [] };
   const shape = shapeOf(command);
   const state = read(shape, done.slice(1), false);
   const offer = (name: string, prefix = ''): Completion[] => {

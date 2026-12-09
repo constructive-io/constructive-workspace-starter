@@ -1,0 +1,36 @@
+{
+  "name": "@constructive-workspace/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The workspace core: a typed layout tree, a store, and the extension contract every pane, node, command and piece of chrome is registered through.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    ".agents",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  }
+}

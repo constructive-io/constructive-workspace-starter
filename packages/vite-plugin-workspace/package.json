@@ -1,0 +1,24 @@
+{
+  "name": "@constructive-workspace/vite-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Finds the workspace extensions an app depends on at build time and gives them to the app as one module.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": {
+      "types": "./client.d.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "vite": "^7.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  }
+}

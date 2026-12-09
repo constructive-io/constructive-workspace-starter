@@ -1,0 +1,258 @@
+import type { JsonObject } from './json.ts';
+
+// How much room a node takes inside its parent split.
+//   flex:  a share of what is left over (the default, 1).
+//   fixed: a number of pixels. Bars use this.
+//   auto:  as big as its content.
+export type Size =
+  { readonly flex: number } | { readonly fixed: number } | 'auto';
+
+export const flex = (share = 1): Size => ({ flex: share });
+export const fixed = (pixels: number): Size => ({ fixed: pixels });
+
+export type Direction = 'row' | 'column';
+
+type NodeBase = {
+  readonly id: string;
+  readonly size?: Size;
+};
+
+// A leaf: one registered pane kind and the JSON it keeps.
+export type PaneNode<Context extends JsonObject = JsonObject> = NodeBase & {
+  readonly type: 'pane';
+  readonly kind: string;
+  readonly context: Context;
+  readonly title?: string;
+  // The registered frame drawn around the pane, or 'none' for no frame.
+  // Left out, the pane definition's own frame is used.
+  readonly frame?: string;
+  // A locked pane is not closed by `pane.close`.
+  readonly locked?: boolean;
+};
+
+export type SplitNode = NodeBase & {
+  readonly type: 'split';
+  readonly direction: Direction;
+  readonly children: readonly LayoutNode[];
+};
+
+// Where a frame shows the workspace content. A frame has exactly one.
+export type ContentNode = NodeBase & {
+  readonly type: 'content';
+};
+
+export type LayoutNode = PaneNode | SplitNode | ContentNode;
+
+export type WorkspaceState = {
+  // The chrome: bars and anything else around the content.
+  readonly frame: LayoutNode;
+  // What layouts replace. Null when no pane is open.
+  readonly content: PaneNode | SplitNode | null;
+  // Panes drawn above everything, such as a command palette.
+  readonly overlay: readonly PaneNode[];
+  // The id of the pane in use.
+  readonly focus: string | null;
+  readonly frameName: string | null;
+  readonly layoutName: string | null;
+  // What extensions keep that is not saved or undone, by extension id.
+  readonly transient: { readonly [extension: string]: JsonObject };
+};
+
+// --- drafts: nodes before they have ids -----------------------------------
+
+export type PaneDraft = Omit<PaneNode, 'id'> & { readonly id?: string };
+export type SplitDraft = Omit<SplitNode, 'id' | 'children'> & {
+  readonly id?: string;
+  readonly children: readonly LayoutDraft[];
+};
+export type ContentDraft = Omit<ContentNode, 'id'> & { readonly id?: string };
+export type LayoutDraft = PaneDraft | SplitDraft | ContentDraft;
+
+export type PaneOptions<Context extends JsonObject = JsonObject> = {
+  id?: string;
+  context?: Context;
+  title?: string;
+  size?: Size;
+  frame?: string;
+  locked?: boolean;
+};
+
+export function pane<Context extends JsonObject = JsonObject>(
+  kind: string,
+  options: PaneOptions<Context> = {}
+): PaneDraft {
+  const { context, ...rest } = options;
+  return { type: 'pane', kind, context: context ?? {}, ...rest };
+}
+
+type SplitOptions = { id?: string; size?: Size };
+const isDraft = (value: LayoutDraft | SplitOptions): value is LayoutDraft =>
+  'type' in value;
+
+function split(
+  direction: Direction,
+  parts: readonly (LayoutDraft | SplitOptions)[]
+): SplitDraft {
+  const options = parts.find((part) => !isDraft(part)) as
+    SplitOptions | undefined;
+  return {
+    type: 'split',
+    direction,
+    children: parts.filter(isDraft),
+    ...options,
+  };
+}
+
+// row(a, b) puts a and b side by side; column(a, b) stacks them. An options
+// object anywhere in the list sets the split's own id or size.
+export const row = (...parts: (LayoutDraft | SplitOptions)[]) =>
+  split('row', parts);
+export const column = (...parts: (LayoutDraft | SplitOptions)[]) =>
+  split('column', parts);
+export const content = (options: SplitOptions = {}): ContentDraft => ({
+  type: 'content',
+  ...options,
+});
+
+// --- reading ---------------------------------------------------------------
+
+export function* walk(node: LayoutNode | null): Generator<LayoutNode> {
+  if (!node) return;
+  yield node;
+  if (node.type === 'split')
+    for (const child of node.children) yield* walk(child);
+}
+
+export const panesIn = (node: LayoutNode | null): PaneNode[] =>
+  [...walk(node)].filter((n): n is PaneNode => n.type === 'pane');
+
+export const allPanes = (state: WorkspaceState): PaneNode[] => [
+  ...panesIn(state.frame),
+  ...panesIn(state.content),
+  ...state.overlay,
+];
+
+export const findPane = (
+  state: WorkspaceState,
+  id: string
+): PaneNode | undefined => allPanes(state).find((p) => p.id === id);
+
+export const idsIn = (state: WorkspaceState): Set<string> =>
+  new Set(
+    [...walk(state.frame), ...walk(state.content), ...state.overlay].map(
+      (node) => node.id
+    )
+  );
+
+// --- writing ---------------------------------------------------------------
+
+const stem = (draft: LayoutDraft) =>
+  draft.type === 'pane' ? (draft.kind.split('.').pop() ?? 'pane') : draft.type;
+
+// Gives every node of a draft an id no node in `taken` has. Ids are readable
+// (editor, editor-2) because people type them.
+export function withIds<T extends LayoutDraft>(
+  draft: T,
+  taken: Set<string>
+): T extends PaneDraft
+  ? PaneNode
+  : T extends SplitDraft
+    ? SplitNode
+    : ContentNode;
+export function withIds(draft: LayoutDraft, taken: Set<string>): LayoutNode {
+  let id = draft.id;
+  if (!id || taken.has(id)) {
+    const base = id ?? stem(draft);
+    let n = 1;
+    id = base;
+    while (taken.has(id)) id = `${base}-${++n}`;
+  }
+  taken.add(id);
+  if (draft.type === 'split')
+    return {
+      ...draft,
+      id,
+      children: draft.children.map((child) => withIds(child, taken)),
+    };
+  return { ...draft, id };
+}
+
+// Applies `change` to the node with this id, wherever it is in the tree.
+// Returning null removes the node; a split left with one child becomes that
+// child, and one left with none is removed.
+export function updateNode(
+  root: LayoutNode | null,
+  id: string,
+  change: (node: LayoutNode) => LayoutNode | null
+): LayoutNode | null {
+  if (!root) return null;
+  if (root.id === id) return change(root);
+  if (root.type !== 'split') return root;
+  let changed = false;
+  const children: LayoutNode[] = [];
+  for (const child of root.children) {
+    const next = updateNode(child, id, change);
+    if (next !== child) changed = true;
+    if (next) children.push(next);
+  }
+  if (!changed) return root;
+  if (children.length === 0) return null;
+  if (children.length === 1) {
+    const only = children[0]!;
+    // The survivor takes the place of the split, so it takes its size.
+    return root.size ? { ...only, size: root.size } : stripSize(only);
+  }
+  return { ...root, children };
+}
+
+function stripSize<T extends LayoutNode>(node: T): T {
+  if (!node.size) return node;
+  const { size: _size, ...rest } = node;
+  return rest as T;
+}
+
+// Puts `added` beside the node `anchor`, in `direction`. When the anchor
+// already sits in a split of that direction the new node joins it; otherwise
+// the anchor is wrapped in a new split.
+export function insertBeside(
+  root: PaneNode | SplitNode,
+  anchor: string,
+  added: LayoutNode,
+  direction: Direction,
+  taken: Set<string>,
+  before = false
+): PaneNode | SplitNode {
+  const place = (list: readonly LayoutNode[], at: number) => {
+    const next = [...list];
+    next.splice(before ? at : at + 1, 0, added);
+    return next;
+  };
+  const visit = (node: LayoutNode): LayoutNode => {
+    if (node.type === 'split') {
+      const at = node.children.findIndex((child) => child.id === anchor);
+      if (at >= 0 && node.direction === direction)
+        return { ...node, children: place(node.children, at) };
+      return { ...node, children: node.children.map(visit) };
+    }
+    if (node.id !== anchor) return node;
+    const wrapper = withIds({ type: 'split', direction, children: [] }, taken);
+    return {
+      ...wrapper,
+      ...(node.size ? { size: node.size } : {}),
+      children: place([stripSize(node)], 0),
+    };
+  };
+  return visit(root) as PaneNode | SplitNode;
+}
+
+export function emptyState(): WorkspaceState {
+  return {
+    frame: { type: 'content', id: 'content' },
+    content: null,
+    overlay: [],
+    focus: null,
+    frameName: null,
+    layoutName: null,
+    transient: {},
+  };
+}

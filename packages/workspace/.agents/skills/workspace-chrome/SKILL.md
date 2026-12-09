@@ -1,0 +1,60 @@
+---
+name: workspace-chrome
+description: How workspace chrome works - top bar, command line, palette, pane header and empty state are registered panes inside a frame. Use when changing, replacing or removing a bar, header or overlay, or adding a new one.
+---
+
+# Chrome
+
+The core draws nothing of its own. `<Workspace>` renders three things from state: the frame tree, the content where the frame's `content()` node is, and the overlay above. Bars are panes; the header around a pane is a registered pane frame. The default set is the extension in `packages/workspace-chrome`.
+
+## A frame
+
+A frame is a tree with exactly one `content()`:
+
+```ts
+frames: {
+  default: {
+    title: 'Top bar and command line',
+    build: () =>
+      column(
+        pane('chrome.topbar', { size: fixed(40), locked: true }),
+        content(),
+        pane('chrome.commandline', { size: fixed(34), locked: true })
+      ),
+  },
+},
+```
+
+The app picks one: `createWorkspaceStore({ frame: 'chrome.default' })`. `workspace.frame name=chrome.bare` switches at run time; the content is untouched. Switching layout never touches the frame.
+
+## A bar
+
+A bar is a pane with `frame: 'none'`, `single: true`, `internal: true`, placed in a frame with a `fixed` size and `locked: true`. It reads state with `useWorkspace` and acts with `store.run`. A sidebar is the same thing in a `row`.
+
+## An overlay
+
+`store.run('workspace.overlay', { kind: 'chrome.palette' })` puts a pane above the workspace; `workspace.dismiss` (bound to Escape) removes it. The pane fills the workspace, so it draws its own scrim and box.
+
+## The pane frame
+
+`paneFrames: { default: PaneFrame }` registers the component drawn around every pane that does not say `frame: 'none'`. It gets `pane`, `focused`, `store`, `definition` and `children`. Register another name (`paneFrames: { card: Card }`) and a pane opts in with `frame: 'card'`.
+
+## The empty state
+
+`empty: 'chrome.empty'` names the pane shown where the content is when no pane is open.
+
+## Changing the chrome
+
+| Want                    | Do                                                                         |
+| ----------------------- | -------------------------------------------------------------------------- |
+| Another top bar         | Register your pane and a frame that uses it; start the app with that frame |
+| A different pane header | Register `paneFrames.default` in an extension that comes after chrome      |
+| A different empty state | Set `empty` in an extension that comes after chrome                        |
+| No chrome               | Use `chrome.bare`, or leave the chrome extension out                       |
+| A status bar            | Add a pane, and a frame with it below `content()`                          |
+
+Do not add markup to `<Workspace>` or special-case a pane kind in the core. If chrome needs something the tree cannot express, extend the model for every pane.
+
+## Styling
+
+`@constructive-workspace/chrome/styles.css` is plain CSS with `--cw-*` variables on `[data-workspace]`; the app imports it once. The core sets only the flex layout inline.

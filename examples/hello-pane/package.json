@@ -1,0 +1,30 @@
+{
+  "name": "@constructive-workspace/example-hello",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An example extension: one pane, one command, one layout and one node type. Copy it to start your own.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@constructive-workspace/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "react": "^19.2.6"
+  }
+}

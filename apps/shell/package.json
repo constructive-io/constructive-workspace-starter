@@ -1,0 +1,27 @@
+{
+  "name": "@constructive-workspace/shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The app: a page that mounts one workspace with every extension it depends on.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@constructive-workspace/chrome": "workspace:^",
+    "@constructive-workspace/core": "workspace:^",
+    "@constructive-workspace/example-hello": "workspace:^",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@constructive-workspace/vite-plugin": "workspace:^",
+    "@vitejs/plugin-react": "^5.1.2",
+    "vite": "^7.3.1"
+  }
+}

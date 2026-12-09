@@ -1,0 +1,34 @@
+{
+  "name": "@constructive-workspace/chrome",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The default chrome of a workspace, as an extension: top bar, command line, command palette, pane header and empty state are registered panes.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.tsx"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@constructive-workspace/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  }
+}

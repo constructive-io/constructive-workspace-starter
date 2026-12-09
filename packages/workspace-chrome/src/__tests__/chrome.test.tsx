@@ -1,0 +1,86 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import {
+  API_VERSION,
+  createWorkspaceStore,
+  defineExtension,
+  definePane,
+  pane,
+  panesIn,
+} from '@constructive-workspace/core';
+import { Workspace } from '@constructive-workspace/core/react';
+
+import chrome, { attempt, runLine, words } from '../index.tsx';
+
+const demo = defineExtension({
+  id: 'demo',
+  apiVersion: API_VERSION,
+  panes: { note: definePane({ title: 'Note', Visual: () => <i>note</i> }) },
+  layouts: { one: { title: 'One', build: () => pane('demo.note') } },
+});
+const make = (frame = 'chrome.default') =>
+  createWorkspaceStore({
+    extensions: [chrome, demo],
+    frame,
+    layout: 'demo.one',
+  });
+
+describe('the chrome extension', () => {
+  it('is all the chrome there is: the bare frame draws only the pane', () => {
+    const withChrome = renderToStaticMarkup(<Workspace store={make()} />);
+    expect(withChrome).toContain('cw-topbar');
+    expect(withChrome).toContain('cw-commandline');
+    expect(withChrome).toContain('cw-pane-header');
+    const bare = renderToStaticMarkup(
+      <Workspace store={make('chrome.bare')} />
+    );
+    expect(bare).not.toContain('cw-bar');
+    expect(bare).toContain('<i>note</i>');
+  });
+
+  it('offers panes to open, but not its own', () => {
+    const out = renderToStaticMarkup(<Workspace store={make()} />);
+    expect(out).toContain('Open Note');
+    expect(out).not.toContain('Open Top bar');
+  });
+
+  it('switches frames without touching the content', () => {
+    const store = make();
+    const content = store.getState().content;
+    store.run('workspace.frame', { name: 'chrome.bare' });
+    expect(panesIn(store.getState().frame)).toEqual([]);
+    expect(store.getState().content).toBe(content);
+  });
+});
+
+describe('the command line', () => {
+  it('keeps quoted words together', () => {
+    expect(words('open "a b"  c')).toEqual(['open', 'a b', 'c']);
+  });
+
+  it('runs a command by its short name with bare or named arguments', () => {
+    const store = make();
+    runLine(store, 'open demo.note');
+    runLine(store, 'workspace.open kind=demo.note direction=column');
+    expect(panesIn(store.getState().content).map((p) => p.id)).toEqual([
+      'note',
+      'note-2',
+      'note-3',
+    ]);
+  });
+
+  it('keeps what went wrong for the command line to show', () => {
+    const store = make();
+    expect(attempt(store, () => runLine(store, 'open a b c'))).toBe(false);
+    expect(store.getState().transient.chrome).toEqual({
+      error: '"c" is one word too many.',
+    });
+    expect(attempt(store, () => runLine(store, 'nope'))).toBe(false);
+    expect(store.getState().transient.chrome).toEqual({
+      error: 'There is no command "nope".',
+    });
+    expect(attempt(store, () => runLine(store, 'close'))).toBe(true);
+    expect(store.getState().transient.chrome).toEqual({});
+  });
+});

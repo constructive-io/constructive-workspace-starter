@@ -1,0 +1,63 @@
+# Constructive Workspace Starter
+
+An empty workspace shell to clone and build on. Everything on screen is registered by an extension: panes, layouts, commands, node types, and the chrome itself (top bar, command line, command palette, pane headers, empty state). The core hard-codes none of it.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Requires Node.js 22.18 or later and pnpm 10.
+
+## Add a pane
+
+1. Copy `examples/hello-pane` to a new package and give it a name and an extension id.
+2. Define the pane:
+
+   ```ts
+   export default defineExtension({
+     id: 'pricing',
+     apiVersion: API_VERSION,
+     panes: {
+       prices: definePane<{ currency: string }>({
+         title: 'Prices',
+         initialContext: { currency: 'USD' },
+         Visual: lazy(() => import('./prices.tsx')),
+       }),
+     },
+   });
+   ```
+
+3. Add the package to the app: `pnpm --filter @constructive-workspace/shell add @your-scope/pricing --workspace`.
+
+The pane is now in the top bar, the empty state and the command line (`open pricing.prices`). The app's source is not edited: a Vite plugin reads `package.json` at build time and imports every dependency that declares
+
+```json
+{ "constructive": { "workspace": { "extension": "./src/index.ts" } } }
+```
+
+## What is here
+
+| Path                             | What                                                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/workspace`             | `@constructive-workspace/core`: the layout tree, the store, the typed extension contract (`defineExtension`, `definePane`, `defineCommand`, `defineNode`), and `<Workspace>` with React hooks under `/react` |
+| `packages/workspace-chrome`      | The default chrome as an extension. Replace any part of it, or leave it out                                                                                                                                  |
+| `packages/vite-plugin-workspace` | Build-time discovery of extensions                                                                                                                                                                           |
+| `examples/hello-pane`            | One pane, one command, two layouts, one node type                                                                                                                                                            |
+| `apps/shell`                     | The app                                                                                                                                                                                                      |
+
+## For agents and for people
+
+How state works, how to add panes, commands and node types, and how the chrome is built are documented as agent skills inside the core, in `packages/workspace/.agents/skills/`, so that every clone and copy carries them. Start at [`AGENTS.md`](AGENTS.md).
+
+## Checks
+
+```sh
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+## Related
+
+- [constructive-workspace-plugins](https://github.com/constructive-io/constructive-workspace-plugins): panes and plugins for this shell.

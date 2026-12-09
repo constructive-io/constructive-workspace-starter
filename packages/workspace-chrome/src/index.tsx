@@ -7,7 +7,7 @@ import {
   pane,
 } from '@constructive-workspace/core';
 
-import { PaneFrame, panes } from './panes.tsx';
+import { PaneFrame, TabBar, panes } from './panes.tsx';
 
 export { attempt, submit } from './panes.tsx';
 
@@ -19,6 +19,7 @@ export default defineExtension({
   apiVersion: API_VERSION,
   panes,
   paneFrames: { default: PaneFrame },
+  tabBar: TabBar,
   empty: 'chrome.empty',
   frames: {
     default: {

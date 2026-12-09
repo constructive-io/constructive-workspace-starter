@@ -28,7 +28,19 @@ export type PaneNode<Context extends JsonObject = JsonObject> = NodeBase & {
   readonly frame?: string;
   // A locked pane is not closed by `pane.close`.
   readonly locked?: boolean;
+  // Set, the pane has no process of its own: it shows another pane's.
+  // See process.ts.
+  readonly follow?: Follow;
+  // Whether the pane can be the target. Left out, its definition decides.
+  readonly targetable?: boolean;
+  // The id of the pane that what is opened from this one goes to, instead
+  // of the target.
+  readonly link?: string;
 };
+
+// Whose process a follower shows: the active one, whichever pane that is
+// at the time, or one pane's, by id.
+export type Follow = 'active' | { readonly pane: string };
 
 export type SplitNode = NodeBase & {
   readonly type: 'split';
@@ -36,22 +48,43 @@ export type SplitNode = NodeBase & {
   readonly children: readonly LayoutNode[];
 };
 
+// Panes that share one place. One is shown at a time: the one used last
+// (see `shownTab`), so which tab is shown is not stored here.
+export type TabsNode = NodeBase & {
+  readonly type: 'tabs';
+  readonly children: readonly PaneNode[];
+};
+
 // Where a frame shows the workspace content. A frame has exactly one.
 export type ContentNode = NodeBase & {
   readonly type: 'content';
 };
 
-export type LayoutNode = PaneNode | SplitNode | ContentNode;
+export type LayoutNode = PaneNode | SplitNode | TabsNode | ContentNode;
+
+// What the content of a workspace can be.
+export type ContentRoot = PaneNode | SplitNode | TabsNode;
 
 export type WorkspaceState = {
   // The chrome: bars and anything else around the content.
   readonly frame: LayoutNode;
   // What layouts replace. Null when no pane is open.
-  readonly content: PaneNode | SplitNode | null;
+  readonly content: ContentRoot | null;
   // Panes drawn above everything, such as a command palette.
   readonly overlay: readonly PaneNode[];
   // The id of the pane in use.
   readonly focus: string | null;
+  // The ids of the content panes, last used first.
+  readonly recent: readonly string[];
+  // The pane whose process followers show: the first pane in `recent` that
+  // is not a follower. Derived after every change; never set.
+  readonly active: string | null;
+  // Where "open in the target" lands: the first pane in `recent` that is
+  // targetable. Derived after every change; never set.
+  readonly target: string | null;
+  // What is selected in each pane, by pane id. A pane decides what the
+  // strings name: paths, row ids, node ids.
+  readonly selection: { readonly [pane: string]: readonly string[] };
   readonly frameName: string | null;
   readonly layoutName: string | null;
   // What extensions keep that is not saved or undone, by extension id.
@@ -65,8 +98,12 @@ export type SplitDraft = Omit<SplitNode, 'id' | 'children'> & {
   readonly id?: string;
   readonly children: readonly LayoutDraft[];
 };
+export type TabsDraft = Omit<TabsNode, 'id' | 'children'> & {
+  readonly id?: string;
+  readonly children: readonly PaneDraft[];
+};
 export type ContentDraft = Omit<ContentNode, 'id'> & { readonly id?: string };
-export type LayoutDraft = PaneDraft | SplitDraft | ContentDraft;
+export type LayoutDraft = PaneDraft | SplitDraft | TabsDraft | ContentDraft;
 
 export type PaneOptions<Context extends JsonObject = JsonObject> = {
   id?: string;
@@ -75,6 +112,9 @@ export type PaneOptions<Context extends JsonObject = JsonObject> = {
   size?: Size;
   frame?: string;
   locked?: boolean;
+  follow?: Follow;
+  targetable?: boolean;
+  link?: string;
 };
 
 export function pane<Context extends JsonObject = JsonObject>(
@@ -109,6 +149,11 @@ export const row = (...parts: (LayoutDraft | SplitOptions)[]) =>
   split('row', parts);
 export const column = (...parts: (LayoutDraft | SplitOptions)[]) =>
   split('column', parts);
+// tabs(a, b) puts a and b in one place, one shown at a time.
+export const tabs = (...panes: PaneDraft[]): TabsDraft => ({
+  type: 'tabs',
+  children: panes,
+});
 export const content = (options: SplitOptions = {}): ContentDraft => ({
   type: 'content',
   ...options,
@@ -119,7 +164,7 @@ export const content = (options: SplitOptions = {}): ContentDraft => ({
 export function* walk(node: LayoutNode | null): Generator<LayoutNode> {
   if (!node) return;
   yield node;
-  if (node.type === 'split')
+  if (node.type === 'split' || node.type === 'tabs')
     for (const child of node.children) yield* walk(child);
 }
 
@@ -158,7 +203,9 @@ export function withIds<T extends LayoutDraft>(
   ? PaneNode
   : T extends SplitDraft
     ? SplitNode
-    : ContentNode;
+    : T extends TabsDraft
+      ? TabsNode
+      : ContentNode;
 export function withIds(draft: LayoutDraft, taken: Set<string>): LayoutNode {
   let id = draft.id;
   if (!id || taken.has(id)) {
@@ -174,12 +221,18 @@ export function withIds(draft: LayoutDraft, taken: Set<string>): LayoutNode {
       id,
       children: draft.children.map((child) => withIds(child, taken)),
     };
+  if (draft.type === 'tabs')
+    return {
+      ...draft,
+      id,
+      children: draft.children.map((child) => withIds(child, taken)),
+    };
   return { ...draft, id };
 }
 
 // Applies `change` to the node with this id, wherever it is in the tree.
 // Returning null removes the node; a split left with one child becomes that
-// child, and one left with none is removed.
+// child, and one left with none is removed. Tabs do the same.
 export function updateNode(
   root: LayoutNode | null,
   id: string,
@@ -187,7 +240,7 @@ export function updateNode(
 ): LayoutNode | null {
   if (!root) return null;
   if (root.id === id) return change(root);
-  if (root.type !== 'split') return root;
+  if (root.type !== 'split' && root.type !== 'tabs') return root;
   let changed = false;
   const children: LayoutNode[] = [];
   for (const child of root.children) {
@@ -202,6 +255,12 @@ export function updateNode(
     // The survivor takes the place of the split, so it takes its size.
     return root.size ? { ...only, size: root.size } : stripSize(only);
   }
+  if (root.type === 'tabs') {
+    // Only panes are tabs: a tab changed into something else is refused.
+    if (!children.every((child) => child.type === 'pane'))
+      throw new Error('A tab is a pane.');
+    return { ...root, children: children as PaneNode[] };
+  }
   return { ...root, children };
 }
 
@@ -213,15 +272,19 @@ function stripSize<T extends LayoutNode>(node: T): T {
 
 // Puts `added` beside the node `anchor`, in `direction`. When the anchor
 // already sits in a split of that direction the new node joins it; otherwise
-// the anchor is wrapped in a new split.
+// the anchor is wrapped in a new split. A pane in tabs is not split from
+// its tabs: the new node goes beside the whole group.
 export function insertBeside(
-  root: PaneNode | SplitNode,
+  root: ContentRoot,
   anchor: string,
   added: LayoutNode,
   direction: Direction,
   taken: Set<string>,
   before = false
-): PaneNode | SplitNode {
+): ContentRoot {
+  for (const node of walk(root))
+    if (node.type === 'tabs' && node.children.some((c) => c.id === anchor))
+      anchor = node.id;
   const place = (list: readonly LayoutNode[], at: number) => {
     const next = [...list];
     next.splice(before ? at : at + 1, 0, added);
@@ -234,7 +297,7 @@ export function insertBeside(
         return { ...node, children: place(node.children, at) };
       return { ...node, children: node.children.map(visit) };
     }
-    if (node.id !== anchor) return node;
+    if (node.id !== anchor || node.type === 'content') return node;
     const wrapper = withIds({ type: 'split', direction, children: [] }, taken);
     return {
       ...wrapper,
@@ -242,7 +305,7 @@ export function insertBeside(
       children: place([stripSize(node)], 0),
     };
   };
-  return visit(root) as PaneNode | SplitNode;
+  return visit(root) as ContentRoot;
 }
 
 export function emptyState(): WorkspaceState {
@@ -251,8 +314,56 @@ export function emptyState(): WorkspaceState {
     content: null,
     overlay: [],
     focus: null,
+    recent: [],
+    active: null,
+    target: null,
+    selection: {},
     frameName: null,
     layoutName: null,
     transient: {},
   };
+}
+
+// Adds `added` as a tab beside the pane `anchor`: into the anchor's tabs
+// when it has them, else the anchor becomes the first tab of new tabs.
+export function insertTab(
+  root: ContentRoot,
+  anchor: string,
+  added: PaneNode,
+  taken: Set<string>
+): ContentRoot {
+  const visit = (node: LayoutNode): LayoutNode => {
+    if (node.type === 'tabs') {
+      const at = node.children.findIndex((child) => child.id === anchor);
+      if (at < 0) return node;
+      const children = [...node.children];
+      children.splice(at + 1, 0, added);
+      return { ...node, children };
+    }
+    if (node.type === 'split')
+      return { ...node, children: node.children.map(visit) };
+    if (node.type !== 'pane' || node.id !== anchor) return node;
+    const group = withIds({ type: 'tabs', children: [] }, taken);
+    return {
+      ...group,
+      ...(node.size ? { size: node.size } : {}),
+      children: [stripSize(node), added],
+    };
+  };
+  return visit(root) as ContentRoot;
+}
+
+// Changes one pane of the content, wherever it is. The state it was given
+// comes back when there is no such pane or nothing changed.
+export function updatePane<Context extends JsonObject = JsonObject>(
+  state: WorkspaceState,
+  id: string,
+  change: (pane: PaneNode<Context>) => PaneNode<Context>
+): WorkspaceState {
+  const content = updateNode(state.content, id, (node) =>
+    node.type === 'pane'
+      ? (change(node as PaneNode<Context>) as PaneNode)
+      : node
+  ) as ContentRoot | null;
+  return content === state.content ? state : { ...state, content };
 }

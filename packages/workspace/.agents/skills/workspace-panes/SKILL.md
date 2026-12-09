@@ -54,12 +54,13 @@ The pane is `pricing.prices`. Once the app depends on the package it appears in 
 | `initialContext`               | The context of a newly opened pane.                                                |
 | `single`                       | One at a time: opening it again focuses the open one.                              |
 | `frame`                        | The registered pane frame around it. Default `'default'`; `'none'` draws no frame. |
+| `targetable`                   | `false` for a pane that tabs should not be opened onto: a sidebar, an inspector.   |
 | `internal`                     | Hidden from "open a pane" lists. For chrome.                                       |
 
 ## Rules
 
 - **Props, not globals.** A `Visual` gets `pane`, `focused` and `store`. Do not import a store singleton; there is none.
-- **Context is the pane's memory.** Anything that must survive a reload or an undo goes in `pane.context` as JSON. Change it with a command that calls `updateNode` (see `hello.greet`).
+- **Context is the pane's memory.** Anything that must survive a reload or an undo goes in `pane.context` as JSON. Change it with a command that calls `updatePane` or `updateNode` (see `hello.greet`). What is selected in the pane goes in the workspace's selection instead (`workspace.select`, `useSelection`), so followers can show it.
 - **Change the workspace through commands.** `store.run('workspace.close', { id: pane.id })`, not `store.update` from a click handler.
 - **No header in the Visual.** The title bar and close button are the pane frame's. A pane that needs to draw everything sets `frame: 'none'`.
 - **A pane may throw.** Each pane has its own error boundary and `Suspense`; a failure shows in that pane only.
@@ -67,9 +68,11 @@ The pane is `pricing.prices`. Once the app depends on the package it appears in 
 
 ## Opening panes
 
-- By the user: the top bar button, `open pricing.prices`, or `open pricing.prices direction=column` to put it below the focused pane.
-- In code: `store.run('workspace.open', { kind: 'pricing.prices' })`, or `openPane(store, kind, { context, direction, id })` to pass a context.
-- In a layout: `pane('pricing.prices', { context: { currency: 'EUR' }, size: fixed(320) })`.
+- By the user: the top bar button, `open pricing.prices`, or `open pricing.prices -d column` to put it below the pane in use, `-t` to open it as a tab with the target, `-f active` to open it as a follower.
+- In code: `store.run('workspace.open', { kind: 'pricing.prices' })`, or `openPane(store, kind, { context, direction, id, tab, from, follow })` to pass a context.
+- In a layout: `pane('pricing.prices', { context: { currency: 'EUR' }, size: fixed(320) })`. `tabs(pane(...), pane(...))` puts panes in one place.
+
+A pane that shows what another pane is doing (a detail view, a preview, an inspector) is a follower: read `workspace-processes` before writing it.
 
 ## Layouts
 

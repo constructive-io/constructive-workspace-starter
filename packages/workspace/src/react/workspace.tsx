@@ -8,7 +8,8 @@ import {
 } from 'react';
 
 import type { KeyBinding } from '../extension.ts';
-import type { LayoutNode, PaneNode, Size } from '../model.ts';
+import type { LayoutNode, PaneNode, Size, TabsNode } from '../model.ts';
+import { shownTab } from '../process.ts';
 import type { WorkspaceStore } from '../store.ts';
 import { useFocused, useWorkspace, WorkspaceProvider } from './context.tsx';
 
@@ -80,6 +81,15 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
         ))}
       </div>
     );
+  if (node.type === 'tabs')
+    return (
+      <div
+        data-workspace-tabs={node.id}
+        style={{ ...style, flexDirection: 'column' }}
+      >
+        <Tabs tabs={node} store={store} />
+      </div>
+    );
   return (
     <div
       data-workspace-node={node.id}
@@ -91,6 +101,19 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
         <Pane pane={node} store={store} />
       )}
     </div>
+  );
+}
+
+// Only the tab used last is drawn. The bar around it is registered.
+function Tabs({ tabs, store }: { tabs: TabsNode; store: WorkspaceStore }) {
+  const shown = useWorkspace((state) => shownTab(state, tabs));
+  const body = <Pane key={shown.id} pane={shown} store={store} />;
+  const TabBar = store.registry.tabBar;
+  if (!TabBar) return body;
+  return (
+    <TabBar tabs={tabs} shown={shown} store={store}>
+      {body}
+    </TabBar>
   );
 }
 

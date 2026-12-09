@@ -39,6 +39,12 @@ A bar is a pane with `frame: 'none'`, `single: true`, `internal: true`, placed i
 
 `paneFrames: { default: PaneFrame }` registers the component drawn around every pane that does not say `frame: 'none'`. It gets `pane`, `focused`, `store`, `definition` and `children`. Register another name (`paneFrames: { card: Card }`) and a pane opts in with `frame: 'card'`.
 
+The default frame also marks a pane as `active`, `target` or `follows ...` in its header (see `workspace-processes`).
+
+## The tab bar
+
+`tabBar: TabBar` registers the component drawn around a group of tabs. It gets `tabs` (the group), `shown` (the tab in view), `store` and `children` (the shown pane, already in its pane frame). A tab is shown by focusing its pane: `store.run('workspace.focus', { id })`. The last extension to give a `tabBar` wins; with none, a group draws the shown tab and no bar.
+
 ## The empty state
 
 `empty: 'chrome.empty'` names the pane shown where the content is when no pane is open.
@@ -49,6 +55,7 @@ A bar is a pane with `frame: 'none'`, `single: true`, `internal: true`, placed i
 | ----------------------- | -------------------------------------------------------------------------- |
 | Another top bar         | Register your pane and a frame that uses it; start the app with that frame |
 | A different pane header | Register `paneFrames.default` in an extension that comes after chrome      |
+| A different tab bar     | Set `tabBar` in an extension that comes after chrome                       |
 | A different empty state | Set `empty` in an extension that comes after chrome                        |
 | No chrome               | Use `chrome.bare`, or leave the chrome extension out                       |
 | A status bar            | Add a pane, and a frame with it below `content()`                          |

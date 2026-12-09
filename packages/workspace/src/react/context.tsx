@@ -13,6 +13,7 @@ import {
 import type { ArgShape, CommandInput, InputOf } from '../args.ts';
 import type { CommandDefinition, CommandResult } from '../extension.ts';
 import { findPane, type PaneNode, type WorkspaceState } from '../model.ts';
+import { followed, type Followed } from '../process.ts';
 import type { RunOptions, WorkspaceStore } from '../store.ts';
 
 const StoreContext = createContext<WorkspaceStore | null>(null);
@@ -72,6 +73,28 @@ export const usePane = (id: string): PaneNode | undefined =>
 
 export const useFocused = (id: string): boolean =>
   useWorkspace((state) => state.focus === id);
+
+// The pane whose process followers show, or undefined when no pane is open.
+export const useActive = (): PaneNode | undefined =>
+  useWorkspace((state) =>
+    state.active ? findPane(state, state.active) : undefined
+  );
+
+// The pane "open in the target" lands on.
+export const useTarget = (): PaneNode | undefined =>
+  useWorkspace((state) =>
+    state.target ? findPane(state, state.target) : undefined
+  );
+
+// The process a pane shows: its own, or its leader's when it follows.
+// `leader.context` is what the process is doing, `selection` what is
+// selected in it. A pane written with this can follow any pane.
+export const useFollowed = (id: string): Followed =>
+  useWorkspace((state) => followed(state, id), shallowEqual);
+
+// What is selected in a pane, or in its leader when it follows.
+export const useSelection = (id: string): readonly string[] =>
+  useWorkspace((state) => followed(state, id).selection);
 
 type Rest<Shape extends ArgShape> =
   {} extends InputOf<Shape>

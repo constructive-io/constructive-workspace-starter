@@ -7,14 +7,18 @@ import {
   findPane,
   idsIn,
   insertBeside,
+  insertTab,
   panesIn,
   updateNode,
+  updatePane,
   withIds,
+  type ContentRoot,
   type Direction,
+  type Follow,
   type PaneNode,
-  type SplitNode,
   type WorkspaceState,
 } from './model.ts';
+import { follow, processes, routeOf, select } from './process.ts';
 import type { WorkspaceStore } from './store.ts';
 
 const quiet = { history: false } as const;
@@ -25,17 +29,47 @@ function requirePane(store: WorkspaceStore, kind: string) {
   return definition;
 }
 
-// The pane a command acts on when it is not told which: the focused one if
-// it is in the content, else the last pane of the content.
+// The pane a command acts on when it is not told which: the content pane
+// used last, which is the focused one when the focus is in the content and
+// still a content pane when the focus is in the frame. With no focus at
+// all nothing has been used yet, and it is the last pane of the content.
 function current(state: WorkspaceState): PaneNode | undefined {
   const panes = panesIn(state.content);
-  return panes.find((pane) => pane.id === state.focus) ?? panes.at(-1);
+  if (state.focus === null) return panes.at(-1);
+  return panes.find((pane) => pane.id === state.recent[0]) ?? panes.at(-1);
 }
+
+const contentPane = (state: WorkspaceState, id: string): PaneNode => {
+  const found = panesIn(state.content).find((pane) => pane.id === id);
+  if (!found) throw new Error(`There is no pane "${id}" in the content.`);
+  return found;
+};
+
+const contentIds = (store: WorkspaceStore) =>
+  panesIn(store.getState().content).map((pane) => pane.id);
+
+// 'active', or a pane id.
+const toFollow = (leader: string): Follow =>
+  leader === 'active' ? 'active' : { pane: leader };
+
+export type OpenOptions = {
+  context?: JsonObject;
+  id?: string;
+  // Beside the pane in use (the default), or below it.
+  direction?: Direction;
+  // As a tab instead of a split: with the target, or with the pane `from`
+  // is linked to.
+  tab?: boolean;
+  // The pane that asked, for `tab`: its link decides where the tab goes.
+  from?: string;
+  // Opens it as a follower of the active pane, or of one pane by id.
+  follow?: Follow;
+};
 
 export function openPane(
   store: WorkspaceStore,
   kind: string,
-  options: { context?: JsonObject; direction?: Direction; id?: string } = {}
+  options: OpenOptions = {}
 ): void {
   const definition = requirePane(store, kind);
   store.update((state) => {
@@ -54,18 +88,23 @@ export function openPane(
       },
       taken
     );
+    const route = options.tab ? routeOf(state, options.from) : null;
     const anchor = current(state);
-    const content: PaneNode | SplitNode =
-      state.content && anchor
-        ? insertBeside(
-            state.content,
-            anchor.id,
-            added,
-            options.direction ?? 'row',
-            taken
-          )
-        : added;
-    return { ...state, content, focus: added.id };
+    const content: ContentRoot = !state.content
+      ? added
+      : route
+        ? insertTab(state.content, route, added, taken)
+        : anchor
+          ? insertBeside(
+              state.content,
+              anchor.id,
+              added,
+              options.direction ?? 'row',
+              taken
+            )
+          : added;
+    const next = { ...state, content, focus: added.id };
+    return options.follow ? follow(next, added.id, options.follow) : next;
   });
 }
 
@@ -86,11 +125,16 @@ export function closePane(store: WorkspaceStore, id?: string): void {
       throw new Error(
         `"${target.id}" is part of the frame; change the frame instead.`
       );
-    const content = updateNode(state.content, target.id, () => null) as
-      PaneNode | SplitNode | null;
+    const content = updateNode(
+      state.content,
+      target.id,
+      () => null
+    ) as ContentRoot | null;
+    // The pane used before this one takes the focus. Followers, links, the
+    // target and the shown tab are put right by the store (see `settle`).
     const focus =
       state.focus === target.id
-        ? (panesIn(content).at(-1)?.id ?? null)
+        ? (state.recent.find((other) => other !== target.id) ?? null)
         : state.focus;
     return { ...state, content, focus };
   });
@@ -118,8 +162,137 @@ export const workspaceExtension = defineExtension({
           .default('row')
           .alias('d')
           .describe('row (beside) or column (below)'),
+        tab: arg
+          .boolean()
+          .optional()
+          .alias('t')
+          .describe('As a tab with the target pane'),
+        follow: arg
+          .string()
+          .optional()
+          .alias('f')
+          .describe('Open it as a follower of: active, or a pane id')
+          .options((store) => ['active', ...contentIds(store)]),
       },
-      run: (store, { kind, direction }) => openPane(store, kind, { direction }),
+      run: (store, { kind, direction, tab, follow: leader }) =>
+        openPane(store, kind, {
+          direction,
+          ...(tab ? { tab } : {}),
+          ...(leader ? { follow: toFollow(leader) } : {}),
+        }),
+    }),
+    follow: defineCommand({
+      title: 'Make a pane follow another',
+      description:
+        'The pane shows the process of its leader instead of its own.',
+      args: {
+        id: arg.string().describe('The pane that follows').options(contentIds),
+        leader: arg
+          .string()
+          .default('active')
+          .describe('active (whichever pane that is), or a pane id')
+          .options((store) => ['active', ...contentIds(store)]),
+      },
+      run(store, { id, leader }) {
+        store.update((state) => {
+          contentPane(state, id);
+          return follow(state, id, toFollow(leader));
+        });
+      },
+    }),
+    unfollow: defineCommand({
+      title: 'Give a pane its own process back',
+      args: {
+        id: arg.string().options((store) =>
+          panesIn(store.getState().content)
+            .filter((pane) => pane.follow)
+            .map((pane) => pane.id)
+        ),
+      },
+      run(store, { id }) {
+        store.update((state) => {
+          contentPane(state, id);
+          return follow(state, id, undefined);
+        });
+      },
+    }),
+    targetable: defineCommand({
+      title: 'Let a pane be the target, or not',
+      args: {
+        id: arg.string().options(contentIds),
+        off: arg.boolean().optional().describe('Never the target'),
+      },
+      run(store, { id, off }) {
+        store.update((state) => {
+          contentPane(state, id);
+          return updatePane(state, id, (pane) => ({
+            ...pane,
+            targetable: !off,
+          }));
+        });
+      },
+    }),
+    link: defineCommand({
+      title: 'Send what a pane opens to another pane',
+      description: 'Without `to`, the link is removed and the target is used.',
+      args: {
+        id: arg.string().options(contentIds),
+        to: arg.string().optional().options(contentIds),
+      },
+      run(store, { id, to }) {
+        store.update((state) => {
+          contentPane(state, id);
+          if (to) contentPane(state, to);
+          if (to === id) throw new Error('A pane is not linked to itself.');
+          return updatePane(state, id, ({ link: _, ...pane }) =>
+            to ? { ...pane, link: to } : pane
+          );
+        });
+      },
+    }),
+    select: defineCommand({
+      title: 'Select in a pane',
+      description: 'With no items, nothing is selected.',
+      history: false,
+      args: {
+        id: arg.string().options(contentIds),
+        items: arg.array(arg.string()).default([]),
+      },
+      run(store, { id, items }) {
+        store.update((state) => {
+          contentPane(state, id);
+          return select(state, id, items);
+        }, quiet);
+      },
+    }),
+    ps: defineCommand({
+      title: 'List the panes as processes',
+      history: false,
+      run(store) {
+        return processes(store.getState())
+          .map((process) =>
+            [
+              process.id,
+              process.kind,
+              ...(process.active ? ['active'] : []),
+              ...(process.target ? ['target'] : []),
+              ...(process.follow
+                ? [
+                    process.follow === 'active'
+                      ? `follows active (${process.leader ?? 'none'})`
+                      : `follows ${process.leader}`,
+                  ]
+                : []),
+              ...(process.followers.length
+                ? [`followed by ${process.followers.join(', ')}`]
+                : []),
+              ...(process.selection.length
+                ? [`selected: ${process.selection.join(', ')}`]
+                : []),
+            ].join('  ')
+          )
+          .join('\n');
+      },
     }),
     close: defineCommand({
       title: 'Close a pane',

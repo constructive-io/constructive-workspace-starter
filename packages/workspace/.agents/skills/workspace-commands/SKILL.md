@@ -159,17 +159,23 @@ When building a line in code, write values with `quote(value)`. Better: do not b
 
 ## The core's commands
 
-| Command                            | Arguments            | Does                                                            |
-| ---------------------------------- | -------------------- | --------------------------------------------------------------- |
-| `workspace.open`                   | `kind`, `direction?` | Opens a pane beside (`row`) or below (`column`) the focused one |
-| `workspace.close`                  | `id?`                | Closes a pane; refuses locked and frame panes                   |
-| `workspace.focus`                  | `id`                 | Focuses a pane                                                  |
-| `workspace.layout`                 | `name`               | Replaces the content with a layout                              |
-| `workspace.frame`                  | `name`               | Replaces the chrome with a frame                                |
-| `workspace.overlay`                | `kind`               | Shows a pane above the workspace                                |
-| `workspace.dismiss`                |                      | Removes the top overlay pane                                    |
-| `workspace.help`                   | `command?`           | Lists the commands, or explains one                             |
-| `workspace.undo`, `workspace.redo` |                      |                                                                 |
+| Command                            | Arguments                               | Does                                                                                                                                  |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace.open`                   | `kind`, `direction?`, `tab?`, `follow?` | Opens a pane beside (`row`) or below (`column`) the one in use; `-t` as a tab with the target; `-f active` or `-f <id>` as a follower |
+| `workspace.close`                  | `id?`                                   | Closes a pane; refuses locked and frame panes                                                                                         |
+| `workspace.focus`                  | `id`                                    | Focuses a pane                                                                                                                        |
+| `workspace.follow`                 | `id`, `leader?`                         | Makes a pane show the active pane's process, or one pane's                                                                            |
+| `workspace.unfollow`               | `id`                                    | Gives a pane its own process back                                                                                                     |
+| `workspace.targetable`             | `id`, `off?`                            | Lets a pane be the target, or with `--off` never                                                                                      |
+| `workspace.link`                   | `id`, `to?`                             | Sends what a pane opens to another pane's tabs; no `to` removes it                                                                    |
+| `workspace.select`                 | `id`, `items...`                        | Sets what is selected in a pane (not undone)                                                                                          |
+| `workspace.ps`                     |                                         | Lists the panes as processes: active, target, followers, selection                                                                    |
+| `workspace.layout`                 | `name`                                  | Replaces the content with a layout                                                                                                    |
+| `workspace.frame`                  | `name`                                  | Replaces the chrome with a frame                                                                                                      |
+| `workspace.overlay`                | `kind`                                  | Shows a pane above the workspace                                                                                                      |
+| `workspace.dismiss`                |                                         | Removes the top overlay pane                                                                                                          |
+| `workspace.help`                   | `command?`                              | Lists the commands, or explains one                                                                                                   |
+| `workspace.undo`, `workspace.redo` |                                         |                                                                                                                                       |
 
 ## Keys
 

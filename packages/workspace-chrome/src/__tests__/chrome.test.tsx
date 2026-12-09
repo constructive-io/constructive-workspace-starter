@@ -69,9 +69,9 @@ describe('the command line', () => {
 
   it('keeps what went wrong for the command line to show', async () => {
     const store = make();
-    expect(await submit(store, 'open a b c')).toBe(false);
+    expect(await submit(store, 'open a b c d')).toBe(false);
     expect(store.getState().transient.chrome).toEqual({
-      error: '"c" is one word too many.',
+      error: '"d" is one word too many.',
     });
     expect(await submit(store, 'nope')).toBe(false);
     expect(store.getState().transient.chrome).toEqual({

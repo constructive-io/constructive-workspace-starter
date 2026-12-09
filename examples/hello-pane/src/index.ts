@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { List, PanelRight, Sparkles } from 'lucide-react';
 
 import {
   API_VERSION,
@@ -26,6 +27,7 @@ export default defineExtension({
     // Registered as `hello.greeting`.
     greeting: definePane<GreetingContext>({
       title: 'Greeting',
+      icon: Sparkles,
       description: 'Open a greeting pane',
       initialContext: { name: 'world', count: 0 },
       // The pane's code is loaded the first time one is shown.
@@ -36,6 +38,7 @@ export default defineExtension({
     // A pane with a selection, to follow.
     list: definePane<ListContext>({
       title: 'List',
+      icon: List,
       description: 'Open a list to select in',
       initialContext: { title: 'Fruit', items: ['apple', 'banana', 'cherry'] },
       Visual: lazy(() => import('./list.tsx')),
@@ -53,6 +56,7 @@ export default defineExtension({
     // selected there. Not targetable, so tabs are not opened onto it.
     detail: definePane({
       title: 'Detail',
+      icon: PanelRight,
       description: 'Shows the pane it follows',
       targetable: false,
       Visual: lazy(() => import('./detail.tsx')),

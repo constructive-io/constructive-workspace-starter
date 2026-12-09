@@ -9,6 +9,8 @@ pnpm dev
 
 Requires Node.js 22.18 or later and pnpm 10.
 
+The shell and its example extensions use [Constructive Blocks](https://constructive-io.github.io/blocks/) (`@constructive-io/ui`) and Tailwind CSS v4. The app loads the theme once in `apps/shell/src/index.css` and follows the system light/dark setting. Use Blocks components and semantic utilities in your extension; if its source sits outside the shell's existing Tailwind sources, add it to that stylesheet with `@source`.
+
 ## Add a pane
 
 1. Copy `examples/hello-pane` to a new package and give it a name and an extension id.
@@ -30,7 +32,7 @@ Requires Node.js 22.18 or later and pnpm 10.
 
 3. Add the package to the app: `pnpm --filter @constructive-workspace/shell add @your-scope/pricing --workspace`.
 
-The pane is now in the top bar, the empty state and the command line (`open pricing.prices`). The app's source is not edited: a Vite plugin reads `package.json` at build time and imports every dependency that declares
+The pane is now in the top bar, the empty state and the command line (`open pricing.prices`). You don't need to register it in the app's TypeScript: a Vite plugin reads `package.json` at build time and imports every dependency that declares
 
 ```json
 { "constructive": { "workspace": { "extension": "./src/index.ts" } } }
@@ -58,6 +60,8 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+For changes to the UI, also run `pnpm dev` and review full-window browser screenshots in both themes. Check the default layout, command palette (Ctrl/⌘+K), tabs (`open hello.list --tab`), and terminal drawer (press Ctrl and the backtick key).
 
 ## Related
 

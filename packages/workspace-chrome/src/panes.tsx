@@ -1,5 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Command as CommandIcon,
+  LayoutTemplate,
+  Layers3,
+  PanelTop,
+  Search,
+  SquareTerminal,
+  X,
+} from 'lucide-react';
 
+import { Badge } from '@constructive-io/ui/badge';
+import { Button } from '@constructive-io/ui/button';
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@constructive-io/ui/command';
+import { Input } from '@constructive-io/ui/input';
+import { Kbd } from '@constructive-io/ui/kbd';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@constructive-io/ui/select';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@constructive-io/ui/tabs';
+import {
+  EmptyState,
+  Panel,
+  TooltipIconButton,
+} from '@constructive-io/ui/workspace-kit';
 import {
   CommandLineError,
   complete,
@@ -57,51 +96,88 @@ function TopBar({ store }: PaneProps) {
   const { layouts, panes } = store.registry;
   const kinds = [...panes].filter(([, pane]) => !pane.internal);
   return (
-    <header className="cw-bar cw-topbar">
-      <strong className="cw-brand">Workspace</strong>
+    <header
+      className="flex min-w-0 flex-1 items-center gap-2 border-b border-sidebar-border bg-sidebar px-2.5"
+      aria-label="Workspace toolbar"
+    >
+      <div className="flex shrink-0 items-center gap-2">
+        <Layers3
+          aria-hidden="true"
+          className="size-3.5 text-muted-foreground"
+        />
+        <strong className="hidden text-sm font-medium sm:inline">
+          Workspace
+        </strong>
+      </div>
       {layouts.size > 0 && (
-        <label className="cw-field">
-          <span>Layout</span>
-          <select
-            value={layoutName ?? ''}
-            onChange={(event) =>
-              attempt(store, () =>
-                store.run('workspace.layout', { name: event.target.value })
-              )
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+          <span aria-hidden="true" className="h-4 w-px bg-sidebar-border" />
+          <Select
+            value={layoutName}
+            onValueChange={(name) =>
+              attempt(store, () => store.run('workspace.layout', { name }))
             }
           >
-            {layoutName === null && <option value="">None</option>}
-            {[...layouts].map(([name, layout]) => (
-              <option key={name} value={name}>
-                {layout.title}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger
+              size="sm"
+              aria-label="Layout"
+              className="max-w-36 min-w-0 border-transparent bg-transparent px-2 text-muted-foreground before:hidden hover:bg-overlay-hover hover:text-foreground dark:bg-transparent"
+            >
+              <LayoutTemplate aria-hidden="true" className="size-3.5" />
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              {[...layouts].map(([name, layout]) => (
+                <SelectItem key={name} value={name}>
+                  {layout.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
-      <span className="cw-spacer" />
-      {kinds.map(([kind, pane]) => (
-        <button
-          key={kind}
-          type="button"
-          title={pane.description ?? `Open ${pane.title}`}
-          onClick={() =>
-            attempt(store, () => store.run('workspace.open', { kind }))
-          }
-        >
-          {pane.icon && <pane.icon className="cw-icon" />}
-          {pane.title}
-        </button>
-      ))}
-      <button
-        type="button"
-        title="Find a command"
+      <div
+        role="group"
+        aria-label="Open a pane"
+        className="ms-auto flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-md bg-overlay-hover/50 p-0.5 [scrollbar-width:none] empty:hidden"
+      >
+        {kinds.map(([kind, pane]) => {
+          const Icon = pane.icon ?? PanelTop;
+          return (
+            <Button
+              key={kind}
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="shrink-0 gap-1.5 px-2 font-normal text-muted-foreground hover:text-foreground"
+              title={pane.description ?? `Open ${pane.title}`}
+              aria-label={`Open ${pane.title}`}
+              onClick={() =>
+                attempt(store, () => store.run('workspace.open', { kind }))
+              }
+            >
+              <span aria-hidden="true">
+                <Icon className="size-3.5" />
+              </span>
+              <span className="hidden sm:inline">{pane.title}</span>
+            </Button>
+          );
+        })}
+      </div>
+      <span
+        aria-hidden="true"
+        className="h-4 w-px shrink-0 bg-sidebar-border"
+      />
+      <TooltipIconButton
+        label="Commands"
+        side="bottom"
+        className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
         onClick={() =>
           store.run('workspace.overlay', { kind: 'chrome.palette' })
         }
       >
-        Commands
-      </button>
+        <Search aria-hidden="true" className="size-3.5" />
+      </TooltipIconButton>
     </header>
   );
 }
@@ -135,7 +211,8 @@ function CommandLine({ store }: PaneProps) {
   };
   return (
     <form
-      className="cw-bar cw-commandline"
+      aria-label="Workspace command line"
+      className="relative flex min-w-0 flex-1 items-center gap-2 border-t border-sidebar-border bg-sidebar px-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         setHints([]);
@@ -145,15 +222,31 @@ function CommandLine({ store }: PaneProps) {
       }}
     >
       {(hints.length > 0 || typeof output === 'string') && (
-        <pre className="cw-output" aria-live="polite">
+        <pre
+          className="absolute inset-x-2 bottom-full z-10 mb-1 max-h-[40vh] overflow-auto rounded-lg border bg-popover px-3 py-2 font-mono text-xs whitespace-pre-wrap text-popover-foreground shadow-lg"
+          aria-live="polite"
+        >
           {hints.length > 0
             ? hints.map((hint) => hint.value).join('  ')
             : (output as string)}
         </pre>
       )}
-      <span aria-hidden="true">›</span>
-      <input
+      <span
+        aria-hidden="true"
+        className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+      >
+        <SquareTerminal className="size-3.5" />
+        <span className="hidden sm:inline">Command</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className="h-4 w-px shrink-0 bg-sidebar-border"
+      />
+      <Input
         ref={input}
+        unstyled
+        size="sm"
+        className="relative inline-flex min-w-0 flex-1 rounded-md border border-sidebar-border bg-background/70 focus-within:border-muted-foreground/40 [&_input]:h-6 [&_input]:min-h-0 [&_input]:font-mono [&_input]:text-xs"
         aria-label="Command line"
         placeholder="open hello.greeting"
         spellCheck={false}
@@ -169,19 +262,28 @@ function CommandLine({ store }: PaneProps) {
         }}
       />
       {typeof error === 'string' && (
-        <span role="alert" className="cw-error">
+        <span
+          role="alert"
+          className="max-w-[50%] truncate text-xs text-destructive"
+          title={error}
+        >
           {error}
         </span>
       )}
+      <div className="hidden shrink-0 items-center gap-3 border-s ps-2 text-2xs text-muted-foreground md:flex">
+        <span>
+          <Kbd>Tab</Kbd> Complete
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> Run
+        </span>
+      </div>
     </form>
   );
 }
 
 function Palette({ store }: PaneProps) {
   const [query, setQuery] = useState('');
-  const [at, setAt] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
 
   const found = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -206,72 +308,87 @@ function Palette({ store }: PaneProps) {
   };
 
   return (
-    <div className="cw-scrim" onMouseDown={close}>
-      <div
-        className="cw-palette"
-        role="dialog"
-        aria-label="Commands"
-        onMouseDown={(event) => event.stopPropagation()}
+    <CommandDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      label="Commands"
+      shouldFilter={false}
+      className="overflow-hidden"
+    >
+      <CommandInput
+        aria-label="Find a command"
+        placeholder="Find a command…"
+        value={query}
+        onValueChange={setQuery}
+      />
+      <CommandList
+        className="min-h-0 border-t bg-popover"
+        label="Available commands"
       >
-        <input
-          ref={input}
-          aria-label="Find a command"
-          placeholder="Find a command"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setAt(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown')
-              setAt((i) => Math.min(i + 1, found.length - 1));
-            else if (event.key === 'ArrowUp') setAt((i) => Math.max(i - 1, 0));
-            else if (event.key === 'Enter' && found[at]) choose(found[at][0]);
-            else return;
-            event.preventDefault();
-          }}
-        />
-        <ul role="listbox">
-          {found.map(([id, command], index) => (
-            <li
+        <CommandEmpty>No command matches.</CommandEmpty>
+        <CommandGroup heading="Workspace commands">
+          {found.map(([id, command]) => (
+            <CommandItem
               key={id}
-              role="option"
-              aria-selected={index === at}
-              onMouseEnter={() => setAt(index)}
-              onClick={() => choose(id)}
+              value={id}
+              className="gap-2"
+              onSelect={() => choose(id)}
             >
-              <span>{command.title}</span>
-              <code>{id}</code>
-            </li>
+              <CommandIcon
+                aria-hidden="true"
+                className="size-3.5 text-muted-foreground"
+              />
+              <span className="min-w-0 truncate">{command.title}</span>
+              <code className="ms-auto shrink-0 text-2xs text-muted-foreground">
+                {id}
+              </code>
+            </CommandItem>
           ))}
-          {found.length === 0 && (
-            <li className="cw-none">No command matches.</li>
-          )}
-        </ul>
-      </div>
-    </div>
+        </CommandGroup>
+      </CommandList>
+      <footer className="relative flex justify-end gap-3 border-t px-3 py-2 text-2xs text-muted-foreground">
+        <span>
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> Navigate
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> Run
+        </span>
+        <span>
+          <Kbd>Esc</Kbd> Close
+        </span>
+      </footer>
+    </CommandDialog>
   );
 }
 
 function Empty({ store }: PaneProps) {
   const kinds = [...store.registry.panes].filter(([, pane]) => !pane.internal);
   return (
-    <div className="cw-empty">
-      <p>No pane is open.</p>
-      <div>
-        {kinds.map(([kind, pane]) => (
-          <button
-            key={kind}
-            type="button"
-            onClick={() =>
-              attempt(store, () => store.run('workspace.open', { kind }))
-            }
-          >
-            Open {pane.title}
-          </button>
-        ))}
-      </div>
-    </div>
+    <EmptyState
+      icon={PanelTop}
+      title="No pane is open."
+      description="Open a pane to get started."
+      className="m-auto"
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          {kinds.map(([kind, pane]) => (
+            <Button
+              key={kind}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                attempt(store, () => store.run('workspace.open', { kind }))
+              }
+            >
+              Open {pane.title}
+            </Button>
+          ))}
+        </div>
+      }
+    />
   );
 }
 
@@ -284,63 +401,85 @@ export function PaneFrame({
   children,
 }: PaneFrameProps) {
   return (
-    <section
-      className="cw-pane"
+    <Panel
+      className="flex min-h-0 min-w-0 flex-1 flex-col data-focused:ring-1 data-focused:ring-foreground/15 [&>div]:min-h-0"
+      bodyClassName="flex min-h-0 flex-col p-0"
       data-focused={focused || undefined}
       onMouseDownCapture={() => {
         if (!focused) store.run('workspace.focus', { id: pane.id });
       }}
     >
-      <header className="cw-pane-header">
-        {definition.icon && <definition.icon className="cw-icon" />}
-        <span className="cw-pane-title">{pane.title ?? definition.title}</span>
-        <code>{pane.id}</code>
+      <header className="flex h-8 shrink-0 items-center gap-1.5 border-b px-2.5">
+        {definition.icon ? (
+          <definition.icon className="size-3.5 shrink-0 text-muted-foreground" />
+        ) : (
+          <PanelTop
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+        )}
+        <h2 className="min-w-0 truncate text-sm font-medium" title={pane.id}>
+          {pane.title ?? definition.title}
+        </h2>
+        <span className="flex-1" />
         <Marks id={pane.id} />
-        <span className="cw-spacer" />
         {!pane.locked && (
-          <button
-            type="button"
-            aria-label={`Close ${pane.title ?? definition.title}`}
+          <TooltipIconButton
+            label={`Close ${pane.title ?? definition.title}`}
+            side="bottom"
+            className="size-6"
             onClick={() =>
               attempt(store, () =>
                 store.run('workspace.close', { id: pane.id })
               )
             }
           >
-            ×
-          </button>
+            <X aria-hidden="true" className="size-3.5" />
+          </TooltipIconButton>
         )}
       </header>
-      <div className="cw-pane-body">{children}</div>
-    </section>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3">
+        {children}
+      </div>
+    </Panel>
   );
 }
 
 // What a pane is in the workspace: the active process, the target, or a
 // follower and of which pane.
 function Marks({ id }: { id: string }) {
-  const marks = useWorkspace((state) => {
-    const pane = findPane(state, id);
-    const leader = pane?.follow ? leaderOf(state, id)?.id : undefined;
-    return [
-      state.active === id ? 'active' : '',
-      state.target === id ? 'target' : '',
-      pane?.follow
-        ? `follows ${pane.follow === 'active' ? 'active: ' : ''}${leader ?? 'nothing'}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('|');
-  });
+  const active = useWorkspace((state) => state.active === id);
+  const target = useWorkspace((state) => state.target === id);
+  const follow = useWorkspace((state) => findPane(state, id)?.follow);
+  const leader = useWorkspace((state) =>
+    follow ? leaderOf(state, id)?.id : undefined
+  );
   return (
     <>
-      {marks.split('|').map(
-        (mark) =>
-          mark && (
-            <span key={mark} className="cw-mark">
-              {mark}
-            </span>
-          )
+      {follow && (
+        <Badge
+          variant="outline"
+          className="text-2xs font-normal text-muted-foreground"
+          title={`Follows ${follow === 'active' ? 'active: ' : ''}${leader ?? 'nothing'}`}
+        >
+          {follow === 'active' ? 'Follows active' : 'Following'}
+        </Badge>
+      )}
+      {target && (
+        <Badge
+          variant="outline"
+          className="text-2xs font-normal text-muted-foreground"
+        >
+          Target
+        </Badge>
+      )}
+      {active && (
+        <span
+          className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground"
+          title="Active pane"
+        >
+          <span className="sr-only">Active pane</span>
+        </span>
       )}
     </>
   );
@@ -350,27 +489,43 @@ function Marks({ id }: { id: string }) {
 // group shows the pane used last.
 export function TabBar({ tabs, shown, store, children }: TabsProps) {
   return (
-    <div className="cw-tabs">
-      <div className="cw-tab-bar" role="tablist">
-        {tabs.children.map((pane) => (
-          <button
-            key={pane.id}
-            type="button"
-            role="tab"
-            aria-selected={pane === shown}
-            onClick={() => store.run('workspace.focus', { id: pane.id })}
-          >
-            {pane.title ??
-              store.registry.panes.get(pane.kind)?.title ??
-              pane.kind}{' '}
-            <code>{pane.id}</code>
-          </button>
-        ))}
-      </div>
-      <div className="cw-tabs-body" role="tabpanel">
+    <Tabs
+      value={shown.id}
+      onValueChange={(id) => store.run('workspace.focus', { id })}
+      className="min-h-0 min-w-0 flex-1 gap-0"
+    >
+      <TabsList
+        aria-label="Open panes"
+        className="h-8 w-full shrink-0 justify-start gap-0.5 rounded-none border-b bg-transparent px-1 [&_[data-slot=tabs-indicator]]:rounded-md [&_[data-slot=tabs-indicator]]:bg-overlay-hover [&_[data-slot=tabs-indicator]]:shadow-none"
+      >
+        {tabs.children.map((pane) => {
+          const definition = store.registry.panes.get(pane.kind);
+          const Icon = definition?.icon ?? PanelTop;
+          const title = pane.title ?? definition?.title ?? pane.kind;
+          return (
+            <TabsTrigger
+              key={pane.id}
+              value={pane.id}
+              title={pane.id}
+              aria-label={title}
+              onClick={() => {
+                if (pane.id === shown.id)
+                  store.run('workspace.focus', { id: pane.id });
+              }}
+              className="h-7 min-h-7 gap-1.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
+            >
+              <span aria-hidden="true">
+                <Icon className="size-3.5" />
+              </span>
+              <span>{title}</span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      <TabsContent value={shown.id} className="flex min-h-0 flex-col">
         {children}
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   definePane,
   pane,
   panesIn,
+  tabs,
 } from '@constructive-workspace/core';
 import { Workspace } from '@constructive-workspace/core/react';
 
@@ -17,25 +18,36 @@ const demo = defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
   panes: { note: definePane({ title: 'Note', Visual: () => <i>note</i> }) },
-  layouts: { one: { title: 'One', build: () => pane('demo.note') } },
+  layouts: {
+    one: { title: 'One', build: () => pane('demo.note') },
+    two: {
+      title: 'Two',
+      build: () =>
+        tabs(
+          pane('demo.note', { id: 'first-note', title: 'First note' }),
+          pane('demo.note', { id: 'second-note', title: 'Second note' })
+        ),
+    },
+  },
 });
-const make = (frame = 'chrome.default') =>
+const make = (frame = 'chrome.default', layout = 'demo.one') =>
   createWorkspaceStore({
     extensions: [chrome, demo],
     frame,
-    layout: 'demo.one',
+    layout,
   });
 
 describe('the chrome extension', () => {
   it('is all the chrome there is: the bare frame draws only the pane', () => {
     const withChrome = renderToStaticMarkup(<Workspace store={make()} />);
-    expect(withChrome).toContain('cw-topbar');
-    expect(withChrome).toContain('cw-commandline');
-    expect(withChrome).toContain('cw-pane-header');
+    expect(withChrome).toContain('aria-label="Workspace toolbar"');
+    expect(withChrome).toContain('aria-label="Command line"');
+    expect(withChrome).toContain('aria-label="Close Note"');
     const bare = renderToStaticMarkup(
       <Workspace store={make('chrome.bare')} />
     );
-    expect(bare).not.toContain('cw-bar');
+    expect(bare).not.toContain('aria-label="Workspace toolbar"');
+    expect(bare).not.toContain('aria-label="Command line"');
     expect(bare).toContain('<i>note</i>');
   });
 
@@ -51,6 +63,21 @@ describe('the chrome extension', () => {
     store.run('workspace.frame', { name: 'chrome.bare' });
     expect(panesIn(store.getState().frame)).toEqual([]);
     expect(store.getState().content).toBe(content);
+  });
+
+  it('shows the workspace-selected pane in the selected tab', () => {
+    const store = make('chrome.default', 'demo.two');
+    store.run('workspace.focus', { id: 'second-note' });
+    const out = renderToStaticMarkup(<Workspace store={store} />);
+    expect(out).toMatch(
+      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="false")(?=[^>]*aria-label="First note")[^>]*>/
+    );
+    expect(out).toMatch(
+      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="true")(?=[^>]*aria-label="Second note")[^>]*>/
+    );
+    expect(out).toContain('role="tabpanel"');
+    expect(out.match(/<i>note<\/i>/g)).toHaveLength(1);
+    expect(out).not.toMatch(/>[^<]*(first-note|second-note)[^<]*</);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   type LayoutDefinition,
   type PaneDefinition,
   type PaneFrameProps,
+  type TabsProps,
   type WorkspaceExtension,
 } from './extension.ts';
 import { nodeTypeId, type NodeType } from './nodes.ts';
@@ -25,6 +26,7 @@ export type Registry = {
   readonly frames: ReadonlyMap<string, FrameDefinition>;
   readonly nodes: ReadonlyMap<string, NodeType>;
   readonly paneFrames: ReadonlyMap<string, ComponentType<PaneFrameProps>>;
+  readonly tabBar: ComponentType<TabsProps> | null;
   readonly keys: readonly KeyBinding[];
   readonly empty: string | null;
   // The extensions that were left out, and why.
@@ -62,8 +64,8 @@ function problem(
   return null;
 }
 
-// Extensions are registered in order. A later one can replace a pane frame
-// or the empty pane of an earlier one; everything else is namespaced by the
+// Extensions are registered in order. A later one can replace a pane frame,
+// the tab bar or the empty pane of an earlier one; everything else is namespaced by the
 // extension id, so it cannot collide.
 export function createRegistry(
   extensions: readonly WorkspaceExtension[]
@@ -80,6 +82,7 @@ export function createRegistry(
   const paneFrames = new Map<string, ComponentType<PaneFrameProps>>();
   const keys: KeyBinding[] = [];
   let empty: string | null = null;
+  let tabBar: ComponentType<TabsProps> | null = null;
 
   for (const extension of extensions) {
     const reason = problem(extension, { ids, nodes });
@@ -106,6 +109,7 @@ export function createRegistry(
       paneFrames.set(name, frame);
     keys.push(...(extension.keys ?? []));
     if (extension.empty) empty = extension.empty;
+    if (extension.tabBar) tabBar = extension.tabBar;
   }
 
   return {
@@ -117,6 +121,7 @@ export function createRegistry(
     frames,
     nodes,
     paneFrames,
+    tabBar,
     keys,
     empty,
     refused,

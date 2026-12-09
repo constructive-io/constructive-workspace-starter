@@ -4,12 +4,15 @@ import {
   CommandLineError,
   complete,
   definePane,
+  findPane,
+  leaderOf,
   runLine,
   setTransient,
   type ArgShape,
   type Completion,
   type WorkspaceStore,
   type PaneFrameProps,
+  type TabsProps,
   type PaneProps,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
@@ -292,6 +295,7 @@ export function PaneFrame({
         {definition.icon && <definition.icon className="cw-icon" />}
         <span className="cw-pane-title">{pane.title ?? definition.title}</span>
         <code>{pane.id}</code>
+        <Marks id={pane.id} />
         <span className="cw-spacer" />
         {!pane.locked && (
           <button
@@ -309,6 +313,64 @@ export function PaneFrame({
       </header>
       <div className="cw-pane-body">{children}</div>
     </section>
+  );
+}
+
+// What a pane is in the workspace: the active process, the target, or a
+// follower and of which pane.
+function Marks({ id }: { id: string }) {
+  const marks = useWorkspace((state) => {
+    const pane = findPane(state, id);
+    const leader = pane?.follow ? leaderOf(state, id)?.id : undefined;
+    return [
+      state.active === id ? 'active' : '',
+      state.target === id ? 'target' : '',
+      pane?.follow
+        ? `follows ${pane.follow === 'active' ? 'active: ' : ''}${leader ?? 'nothing'}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('|');
+  });
+  return (
+    <>
+      {marks.split('|').map(
+        (mark) =>
+          mark && (
+            <span key={mark} className="cw-mark">
+              {mark}
+            </span>
+          )
+      )}
+    </>
+  );
+}
+
+// The bar of a group of tabs. Clicking a tab focuses its pane, and the
+// group shows the pane used last.
+export function TabBar({ tabs, shown, store, children }: TabsProps) {
+  return (
+    <div className="cw-tabs">
+      <div className="cw-tab-bar" role="tablist">
+        {tabs.children.map((pane) => (
+          <button
+            key={pane.id}
+            type="button"
+            role="tab"
+            aria-selected={pane === shown}
+            onClick={() => store.run('workspace.focus', { id: pane.id })}
+          >
+            {pane.title ??
+              store.registry.panes.get(pane.kind)?.title ??
+              pane.kind}{' '}
+            <code>{pane.id}</code>
+          </button>
+        ))}
+      </div>
+      <div className="cw-tabs-body" role="tabpanel">
+        {children}
+      </div>
+    </div>
   );
 }
 

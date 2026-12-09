@@ -202,3 +202,37 @@
   color: var(--cw-muted);
   cursor: default;
 }
+.cw-mark {
+  font-size: 11px;
+  padding: 0 6px;
+  border: 1px solid var(--cw-border);
+  border-radius: 999px;
+}
+.cw-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.cw-tab-bar {
+  display: flex;
+  gap: 2px;
+  padding: 0 4px;
+}
+.cw-tab-bar button {
+  border: 1px solid var(--cw-border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  padding: 2px 10px;
+  opacity: 0.6;
+}
+.cw-tab-bar button[aria-selected='true'] {
+  opacity: 1;
+  border-color: var(--cw-accent);
+}
+.cw-tabs-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

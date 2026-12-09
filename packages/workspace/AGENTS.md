@@ -9,6 +9,7 @@ Read the skill for what you are about to do before you do it. They live in `.age
 | Adding a package of panes, commands or nodes; an extension that does not load | `workspace-extensions` |
 | Reading or changing state; selectors; where a pane keeps data                 | `workspace-state`      |
 | Adding or changing a pane or a layout                                         | `workspace-panes`      |
+| Followers, the active pane, the target, selection, tabs, links                | `workspace-processes`  |
 | Adding a command or a key binding                                             | `workspace-commands`   |
 | Adding a node type                                                            | `workspace-nodes`      |
 | Bars, pane headers, overlays, the empty state                                 | `workspace-chrome`     |

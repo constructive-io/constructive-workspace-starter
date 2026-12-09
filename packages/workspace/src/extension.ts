@@ -2,7 +2,14 @@ import type { ComponentType, ReactNode } from 'react';
 
 import type { ArgShape, ArgsOf, CommandInput } from './args.ts';
 import type { JsonObject } from './json.ts';
-import type { LayoutDraft, PaneNode, SplitDraft, PaneDraft } from './model.ts';
+import type {
+  LayoutDraft,
+  PaneDraft,
+  PaneNode,
+  SplitDraft,
+  TabsDraft,
+  TabsNode,
+} from './model.ts';
 import type { NodeType } from './nodes.ts';
 import type { WorkspaceStore } from './store.ts';
 
@@ -32,6 +39,9 @@ export type PaneDefinition<Context extends JsonObject = JsonObject> = {
   frame?: string;
   // Only one of this kind is open at a time: opening it again focuses it.
   single?: boolean;
+  // False for a pane that "open in the target" should not land on: a
+  // sidebar, an inspector. A pane can say otherwise for itself.
+  targetable?: boolean;
   // Hidden from "open a pane" lists. Chrome uses this.
   internal?: boolean;
 };
@@ -45,6 +55,15 @@ export function definePane<Context extends JsonObject = JsonObject>(
 // What a registered frame is given: the pane and its rendered body.
 export type PaneFrameProps = PaneProps & {
   definition: PaneDefinition;
+  children: ReactNode;
+};
+
+// What the registered tab bar is given: the group, the tab that is shown
+// and its rendered body.
+export type TabsProps = {
+  tabs: TabsNode;
+  shown: PaneNode;
+  store: WorkspaceStore;
   children: ReactNode;
 };
 
@@ -129,7 +148,7 @@ export function defineCommand<
 export type LayoutDefinition = {
   title: string;
   description?: string;
-  build(): PaneDraft | SplitDraft;
+  build(): PaneDraft | SplitDraft | TabsDraft;
 };
 
 // A frame is the chrome around the content: any tree with one `content()`.
@@ -161,6 +180,9 @@ export type WorkspaceExtension = {
   nodes?: readonly NodeType<any>[];
   // Registered under the bare name, so one extension can replace 'default'.
   paneFrames?: { [name: string]: ComponentType<PaneFrameProps> };
+  // What is drawn around a group of tabs. The last extension to give one
+  // wins; with none, a group shows its tab and no bar.
+  tabBar?: ComponentType<TabsProps>;
   keys?: readonly KeyBinding[];
   // The pane kind shown where the content is when no pane is open.
   empty?: string;

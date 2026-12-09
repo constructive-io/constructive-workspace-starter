@@ -12,6 +12,7 @@ import type {
 } from './extension.ts';
 import type { JsonObject } from './json.ts';
 import { emptyState, idsIn, withIds, type WorkspaceState } from './model.ts';
+import { settle } from './process.ts';
 import { createRegistry, type Registry } from './registry.ts';
 import { workspaceExtension } from './workspace-extension.ts';
 
@@ -74,10 +75,12 @@ export type WorkspaceOptions = {
   historyLimit?: number;
 };
 
-// What undo restores: the trees, and nothing an extension marked transient.
+// What undo restores: the trees, with the followers and links the panes
+// carry, and which pane was used last. Not what is selected, and nothing
+// an extension marked transient.
 type Snapshot = Pick<
   WorkspaceState,
-  'frame' | 'content' | 'frameName' | 'layoutName' | 'focus'
+  'frame' | 'content' | 'frameName' | 'layoutName' | 'focus' | 'recent'
 >;
 const snapshot = (state: WorkspaceState): Snapshot => ({
   frame: state.frame,
@@ -85,6 +88,7 @@ const snapshot = (state: WorkspaceState): Snapshot => ({
   frameName: state.frameName,
   layoutName: state.layoutName,
   focus: state.focus,
+  recent: state.recent,
 });
 
 export function createWorkspaceStore(
@@ -95,7 +99,7 @@ export function createWorkspaceStore(
   const listeners = new Set<() => void>();
   const past: Snapshot[] = [];
   const future: Snapshot[] = [];
-  let state = options.state ?? emptyState();
+  let state = settle(options.state ?? emptyState(), registry);
   const services = options.services ?? ({} as WorkspaceServices);
   const never = new AbortController().signal;
 
@@ -104,7 +108,7 @@ export function createWorkspaceStore(
     const target = from.pop();
     if (!target) return;
     to.push(snapshot(state));
-    state = { ...state, ...target, overlay: [] };
+    state = settle({ ...state, ...target, overlay: [] }, registry);
     emit();
   };
 
@@ -118,8 +122,9 @@ export function createWorkspaceStore(
       };
     },
     update(change, { history = true } = {}) {
-      const next = change(state);
-      if (next === state) return;
+      const changed = change(state);
+      if (changed === state) return;
+      const next = settle(changed, registry);
       if (history) {
         past.push(snapshot(state));
         if (past.length > limit) past.shift();
@@ -191,6 +196,7 @@ export function createWorkspaceStore(
         content: withIds(layout.build(), taken),
         layoutName: options.layout!,
       };
+    state = settle(state, registry);
   }
 
   return store;

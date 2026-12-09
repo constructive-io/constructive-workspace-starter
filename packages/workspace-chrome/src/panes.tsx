@@ -120,13 +120,15 @@ function CommandLine({ store }: PaneProps) {
   }, [draft, store]);
   const onTab = () => {
     const { from, items } = complete(store, line);
-    if (!items.length) return;
+    // Nothing to complete: Tab moves on to the next field, as it does anywhere.
+    if (!items.length) return false;
     // As far as every candidate agrees; all the way when there is one.
     let shared = items[0]!.value;
     for (const { value } of items)
       while (!value.startsWith(shared)) shared = shared.slice(0, -1);
     setLine(line.slice(0, from) + shared + (items.length === 1 ? ' ' : ''));
     setHints(items.length === 1 ? [] : items);
+    return true;
   };
   return (
     <form
@@ -160,8 +162,7 @@ function CommandLine({ store }: PaneProps) {
         }}
         onKeyDown={(event) => {
           if (event.key !== 'Tab' || event.shiftKey) return;
-          event.preventDefault();
-          onTab();
+          if (onTab()) event.preventDefault();
         }}
       />
       {typeof error === 'string' && (

@@ -93,8 +93,11 @@ export function createRegistry(
     ids.add(extension.id);
     accepted.push(extension);
     const named = (name: string) => `${extension.id}.${name}`;
-    for (const [name, pane] of Object.entries(extension.panes ?? {}))
+    for (const [name, pane] of Object.entries(extension.panes ?? {})) {
       panes.set(named(name), pane);
+      for (const key of pane.keys ?? [])
+        keys.push({ ...key, when: { ...key.when, pane: named(name) } });
+    }
     for (const [name, command] of Object.entries(extension.commands ?? {})) {
       commands.set(named(name), command);
       if (!commandNames.has(command)) commandNames.set(command, named(name));

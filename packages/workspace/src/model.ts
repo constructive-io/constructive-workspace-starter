@@ -15,7 +15,15 @@ export type Direction = 'row' | 'column';
 type NodeBase = {
   readonly id: string;
   readonly size?: Size;
+  // A hidden node keeps its place in the tree and takes no room: a drawer
+  // that is closed. `workspace.toggle` shows and hides one.
+  readonly hidden?: boolean;
 };
+
+// The way a key travels (see keys.ts). 'up' goes from what is selected in
+// the pane in use out to the workspace, so the most specific binding gets
+// it first. 'down' starts at the workspace and goes in.
+export type KeyOrder = 'up' | 'down';
 
 // A leaf: one registered pane kind and the JSON it keeps.
 export type PaneNode<Context extends JsonObject = JsonObject> = NodeBase & {
@@ -87,6 +95,8 @@ export type WorkspaceState = {
   readonly selection: { readonly [pane: string]: readonly string[] };
   readonly frameName: string | null;
   readonly layoutName: string | null;
+  // Left out of a saved state, 'up'.
+  readonly keyOrder?: KeyOrder;
   // What extensions keep that is not saved or undone, by extension id.
   readonly transient: { readonly [extension: string]: JsonObject };
 };
@@ -112,6 +122,7 @@ export type PaneOptions<Context extends JsonObject = JsonObject> = {
   size?: Size;
   frame?: string;
   locked?: boolean;
+  hidden?: boolean;
   follow?: Follow;
   targetable?: boolean;
   link?: string;
@@ -125,7 +136,7 @@ export function pane<Context extends JsonObject = JsonObject>(
   return { type: 'pane', kind, context: context ?? {}, ...rest };
 }
 
-type SplitOptions = { id?: string; size?: Size };
+type SplitOptions = { id?: string; size?: Size; hidden?: boolean };
 const isDraft = (value: LayoutDraft | SplitOptions): value is LayoutDraft =>
   'type' in value;
 
@@ -320,6 +331,7 @@ export function emptyState(): WorkspaceState {
     selection: {},
     frameName: null,
     layoutName: null,
+    keyOrder: 'up',
     transient: {},
   };
 }

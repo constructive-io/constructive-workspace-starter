@@ -59,6 +59,27 @@ The default frame also marks a pane as `active`, `target` or `follows ...` in it
 | A different empty state | Set `empty` in an extension that comes after chrome                        |
 | No chrome               | Use `chrome.bare`, or leave the chrome extension out                       |
 | A status bar            | Add a pane, and a frame with it below `content()`                          |
+| A drawer                | The same, with `hidden: true` on the pane; see below                       |
+
+## A drawer
+
+A drawer is a pane of the frame that starts hidden. Any node can have `hidden: true`: it keeps its place and its state, stays mounted, and takes no room. `workspace.toggle` shows it and focuses it, or hides it and gives the focus back to the content. A key opens it (see `workspace-commands`, "Where a key works"). `examples/terminal-drawer` is one to copy:
+
+```ts
+frames: {
+  drawer: {
+    title: 'With a terminal drawer',
+    build: () =>
+      column(
+        pane('chrome.topbar', { size: fixed(40), locked: true }),
+        content(),
+        pane('terminal.console', { id: 'terminal', size: fixed(220), locked: true, hidden: true }),
+        pane('chrome.commandline', { size: fixed(34), locked: true })
+      ),
+  },
+},
+keys: [{ key: 'ctrl+`', command: 'workspace.toggle', args: { id: 'terminal' } }],
+```
 
 Do not add markup to `<Workspace>` or special-case a pane kind in the core. If chrome needs something the tree cannot express, extend the model for every pane.
 

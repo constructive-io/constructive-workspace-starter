@@ -30,6 +30,8 @@ export default defineExtension({
       initialContext: { name: 'world', count: 0 },
       // The pane's code is loaded the first time one is shown.
       Visual: lazy(() => import('./greeting.tsx')),
+      // Works while a greeting pane is the one in use.
+      keys: [{ key: 'mod+enter', command: 'hello.greet' }],
     }),
     // A pane with a selection, to follow.
     list: definePane<ListContext>({
@@ -37,6 +39,15 @@ export default defineExtension({
       description: 'Open a list to select in',
       initialContext: { title: 'Fruit', items: ['apple', 'banana', 'cherry'] },
       Visual: lazy(() => import('./list.tsx')),
+      // At the selection level: Escape reaches this only while something
+      // is selected, and before any binding further out.
+      keys: [
+        {
+          key: 'escape',
+          command: 'hello.deselect',
+          when: { selection: true },
+        },
+      ],
     }),
     // A pane made to follow: it shows the pane it follows and what is
     // selected there. Not targetable, so tabs are not opened onto it.
@@ -81,6 +92,17 @@ export default defineExtension({
             };
           }) as ContentRoot | null,
         }));
+      },
+    }),
+    deselect: defineCommand({
+      title: 'Select nothing',
+      description: 'Clears what is selected in the pane in use.',
+      history: false,
+      run(store, _args, { key }) {
+        const { focus } = store.getState();
+        // Run by a key with nothing to do, the key goes on to the next level.
+        if (!focus) return key?.pass();
+        store.run('workspace.select', { id: focus, items: [] });
       },
     }),
   },

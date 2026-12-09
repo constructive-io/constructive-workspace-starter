@@ -10,6 +10,7 @@ import type {
   TabsDraft,
   TabsNode,
 } from './model.ts';
+import type { KeyPress, KeyRegion } from './keys.ts';
 import type { NodeType } from './nodes.ts';
 import type { WorkspaceStore } from './store.ts';
 
@@ -44,6 +45,9 @@ export type PaneDefinition<Context extends JsonObject = JsonObject> = {
   targetable?: boolean;
   // Hidden from "open a pane" lists. Chrome uses this.
   internal?: boolean;
+  // Keys that work while a pane of this kind is the one in use. Each is
+  // registered with `when.pane` set to this kind.
+  keys?: readonly KeyBinding[];
 };
 
 export function definePane<Context extends JsonObject = JsonObject>(
@@ -89,6 +93,9 @@ export type CommandContext = {
   signal: AbortSignal;
   // Adds a line to what the command says. A returned string does the same.
   print(text: string): void;
+  // Set when a key ran the command: `key.pass()` says the key was not for
+  // it, and the key goes on to the next binding. See keys.ts.
+  key?: KeyPress;
 };
 
 // What a command gives back: nothing, or text to show. A command that does
@@ -158,11 +165,37 @@ export type FrameDefinition = {
   build(): LayoutDraft;
 };
 
+// Where a key binding works. Everything named must be so. The innermost
+// thing named is the binding's level on the path a key takes:
+// selection, pane, tabs, region, and with no `when` the workspace.
+export type KeyWhen = {
+  // The pane in use is of this kind ('files.editor').
+  pane?: string;
+  // The pane in use has this id.
+  id?: string;
+  // Something is selected in the pane in use.
+  selection?: true;
+  // The pane in use is in a group of tabs.
+  tabs?: true;
+  // The pane in use is in the content, the frame or the overlay.
+  region?: KeyRegion;
+};
+
 export type KeyBinding = {
-  // 'mod+k', 'mod+shift+z', 'escape'. `mod` is Cmd on macOS, Ctrl elsewhere.
+  // 'mod+k', 'mod+shift+z', 'escape', 'ctrl+`'. `mod` is Cmd on macOS and
+  // Ctrl elsewhere; `ctrl` is the Control key everywhere.
   key: string;
   command: string;
   args?: CommandInput;
+  // Left out, the binding is at the workspace level: it works everywhere,
+  // after every more specific binding has had the key.
+  when?: KeyWhen;
+  // True lets the key go on to the next level after the command ran.
+  // Left out, a key that ran a command stops there.
+  propagate?: boolean;
+  // False leaves the host's own action for the key alone (a browser's
+  // shortcut, typing the character) even though the command ran.
+  preventDefault?: boolean;
 };
 
 // --- the extension -----------------------------------------------------------

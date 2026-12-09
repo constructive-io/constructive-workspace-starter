@@ -11,6 +11,7 @@ import type {
   WorkspaceServices,
 } from './extension.ts';
 import type { JsonObject } from './json.ts';
+import type { KeyPress } from './keys.ts';
 import { emptyState, idsIn, withIds, type WorkspaceState } from './model.ts';
 import { settle } from './process.ts';
 import { createRegistry, type Registry } from './registry.ts';
@@ -26,6 +27,8 @@ export type RunOptions = {
   signal?: AbortSignal;
   // Gets each line the command prints, as it prints it.
   print?: (text: string) => void;
+  // The key that ran the command, when a key did. See keys.ts.
+  key?: KeyPress;
 };
 
 export type WorkspaceStore = {
@@ -161,6 +164,7 @@ export function createWorkspaceStore(
           if (options.print) options.print(text);
           else printed.push(text);
         },
+        ...(options.key ? { key: options.key } : {}),
       });
       // The overloads give callers the type; here it is one of the two.
       return (

@@ -24,8 +24,8 @@ const demo = defineExtension({
       title: 'Two',
       build: () =>
         tabs(
-          pane('demo.note', { id: 'first' }),
-          pane('demo.note', { id: 'second' })
+          pane('demo.note', { id: 'first-note', title: 'First note' }),
+          pane('demo.note', { id: 'second-note', title: 'Second note' })
         ),
     },
   },
@@ -67,16 +67,17 @@ describe('the chrome extension', () => {
 
   it('shows the workspace-selected pane in the selected tab', () => {
     const store = make('chrome.default', 'demo.two');
-    store.run('workspace.focus', { id: 'second' });
+    store.run('workspace.focus', { id: 'second-note' });
     const out = renderToStaticMarkup(<Workspace store={store} />);
     expect(out).toMatch(
-      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="false")[^>]*>Note <code[^>]*>first/
+      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="false")(?=[^>]*aria-label="First note")[^>]*>/
     );
     expect(out).toMatch(
-      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="true")[^>]*>Note <code[^>]*>second/
+      /<button(?=[^>]*role="tab")(?=[^>]*aria-selected="true")(?=[^>]*aria-label="Second note")[^>]*>/
     );
     expect(out).toContain('role="tabpanel"');
     expect(out.match(/<i>note<\/i>/g)).toHaveLength(1);
+    expect(out).not.toMatch(/>[^<]*(first-note|second-note)[^<]*</);
   });
 });
 

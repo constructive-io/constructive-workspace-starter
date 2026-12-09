@@ -6,6 +6,22 @@
 @source "../../../packages/workspace-chrome/src";
 @source "../../../examples";
 
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono Variable';
+  src: url('./fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @theme inline {
   --radius-2xl: 1rem;
 
@@ -20,13 +36,10 @@
 }
 
 :root {
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
-  /* The ui package's font utilities read the next/font variables, which a Vite app never sets. */
-  --font-geist-sans:
-    -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
-  --font-geist-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-geist-sans: var(--font-sans);
+  --font-geist-mono: var(--font-mono);
 
   /* The ui package's .dark block re-declares --radius, hence the mirror below. */
   --radius: 0.5rem;

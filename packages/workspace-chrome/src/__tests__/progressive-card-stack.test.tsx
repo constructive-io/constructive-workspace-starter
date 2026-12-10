@@ -223,19 +223,17 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     expect(active()).toBeNull();
     expect(inspect).toBe(document.activeElement);
 
+    await act(async () => {
+      await vi.waitFor(() => expect(shade.isConnected).toBe(false));
+    });
     const another = [...host.querySelectorAll('button')].find(
       (button) => button.textContent === 'Inspect another'
     )!;
     await act(() => another.click());
-    await act(() =>
-      active().dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'Escape',
-          bubbles: true,
-          cancelable: true,
-        })
-      )
-    );
+    const reopenedShade = host.querySelector<HTMLElement>(
+      '[data-slot="progressive-backdrop"]'
+    )!;
+    await act(() => reopenedShade.click());
     expect(active()).toBeNull();
     expect(another).toBe(document.activeElement);
 

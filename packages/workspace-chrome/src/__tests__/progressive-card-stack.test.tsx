@@ -94,8 +94,8 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
     .mockReturnValue(1100);
 
-  function Demo() {
-    const { entries, push, pop } = useProgressiveCardNavigation();
+  function Demo({ interactivePeeks = false }: { interactivePeeks?: boolean }) {
+    const { entries, push, pop, popTo } = useProgressiveCardNavigation();
     const open = (index: number) =>
       push({
         id: `step-${index}`,
@@ -109,7 +109,11 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
         ),
       });
     return (
-      <ProgressiveCardStack entries={entries} onBack={pop}>
+      <ProgressiveCardStack
+        entries={entries}
+        onBack={pop}
+        onPeek={interactivePeeks ? popTo : undefined}
+      >
         <button onClick={() => open(1)}>Inspect</button>
       </ProgressiveCardStack>
     );
@@ -196,6 +200,20 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     );
     expect(active()).toBeNull();
     expect(inspect).toBe(document.activeElement);
+
+    await act(() => root.render(<Demo interactivePeeks />));
+    await act(() => inspect.click());
+    for (let index = 2; index <= 4; index++) await act(() => next().click());
+    const secondPeek = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Back to Step 1"]'
+    )!;
+    expect(secondPeek.closest('[inert]')).toBeNull();
+    expect(secondPeek.tabIndex).toBe(0);
+    secondPeek.focus();
+    expect(secondPeek).toBe(document.activeElement);
+    await act(() => secondPeek.click());
+    expect(active().dataset.cardId).toBe('step-1');
+    expect(active()).toBe(document.activeElement);
   } finally {
     await act(() => root.unmount());
     clientWidth.mockRestore();

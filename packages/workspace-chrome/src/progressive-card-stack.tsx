@@ -98,6 +98,7 @@ function ProgressiveSurface({
   reportWidth,
   snapshots,
   onBack,
+  onPeek,
 }: {
   entry: ProgressiveCardEntry;
   placement?: ProgressivePlacement;
@@ -110,6 +111,7 @@ function ProgressiveSurface({
   reportWidth: (id: string, width: number) => void;
   snapshots: Map<string, Snapshot>;
   onBack: () => void;
+  onPeek?: (id: string) => void;
 }) {
   const present = useIsPresent();
   const titleId = useId();
@@ -125,6 +127,7 @@ function ProgressiveSurface({
     placement?.role === 'position-1' || placement?.role === 'position-2';
   const expanded = present && full;
   const peek = placement?.role === 'peek-1' || placement?.role === 'peek-2';
+  const peekAction = present && peek ? onPeek : undefined;
 
   useLayoutEffect(() => {
     if (present) snapshots.set(entry.id, snapshot);
@@ -172,8 +175,8 @@ function ProgressiveSurface({
       data-card-id={entry.id}
       data-position={present ? placement?.role : undefined}
       aria-labelledby={expanded ? titleId : undefined}
-      aria-hidden={!expanded || undefined}
-      inert={!expanded}
+      aria-hidden={(!expanded && !peekAction) || undefined}
+      inert={!expanded && !peekAction}
       tabIndex={active ? -1 : undefined}
       initial={
         noMotion
@@ -193,6 +196,7 @@ function ProgressiveSurface({
       className="group/progressive absolute inset-y-0 left-0 outline-none"
     >
       <Card
+        inert={!expanded}
         size="sm"
         variant="flat"
         className={`relative h-full gap-0 overflow-hidden py-0 ${peek ? 'bg-muted' : ''}`}
@@ -244,6 +248,15 @@ function ProgressiveSurface({
           </div>
         </div>
       </Card>
+      {peekAction && (
+        <Button
+          variant="ghost"
+          aria-label={`Back to ${entry.title}`}
+          className="absolute inset-y-0 left-0 h-full min-w-0 p-0 hover:bg-primary/15 focus-visible:bg-primary/20 focus-visible:outline-offset-[-2px]"
+          style={{ width: placement?.exposed }}
+          onClick={() => peekAction(entry.id)}
+        />
+      )}
     </motion.section>
   );
 }
@@ -251,6 +264,7 @@ function ProgressiveSurface({
 export type ProgressiveCardStackProps = ProgressiveLayoutOptions & {
   entries: readonly ProgressiveCardEntry[];
   onBack: () => void;
+  onPeek?: (id: string) => void;
   children: ReactNode;
   className?: string;
   edgeShadows?: boolean;
@@ -262,6 +276,7 @@ export function ProgressiveCardStack({
   children,
   entries,
   onBack,
+  onPeek,
   className,
   edgeShadows = true,
   duration,
@@ -373,6 +388,7 @@ export function ProgressiveCardStack({
               reportWidth={reportWidth}
               snapshots={snapshots}
               onBack={onBack}
+              onPeek={onPeek}
             />
           );
         })}

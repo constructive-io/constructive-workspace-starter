@@ -124,7 +124,7 @@ function Inspector({ index, onNext }: { index: number; onNext: () => void }) {
 }
 
 export default function Flow() {
-  const { entries, push, pop } = useProgressiveCardNavigation();
+  const { entries, push, pop, popTo } = useProgressiveCardNavigation();
   const open = (index: number) => {
     const step = steps[index];
     if (!step) {
@@ -166,6 +166,7 @@ export default function Flow() {
     <ProgressiveCardStack
       entries={entries}
       onBack={pop}
+      onPeek={popTo}
       gap={10}
       className="rounded-xl"
     >

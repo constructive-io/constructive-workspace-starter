@@ -21,6 +21,11 @@ Try these in the command line at the bottom of the workspace:
 | `open hello.list --tab`  | Add a tab to the target pane's group. Use `--preview` instead for a replaceable tab.         |
 | `layout hello.flow`      | Follow the steps in a sample flow using the inline card stack.                               |
 
+The left sidebar opens the demo panes (Greeting, List, Detail, Cards, Files,
+and Flow inspector), and the **Layout** menu switches between the demo layouts.
+Use the sidebar toggle or Ctrl/⌘+\ to switch between the labeled sidebar and
+the icon rail. The Terminal drawer opens with Ctrl/⌘+J.
+
 ## How the workspace fits together
 
 Two design specs explain how the workspace fits together. These public references describe what's implemented in this starter:
@@ -32,7 +37,7 @@ At build time the Vite plugin generates a module with static imports. The shell 
 
 ### State and dynamic panes
 
-- **Frame** surrounds the content and has one insertion point for it. The default chrome extension registers the top bar, command line, pane headers, tab bar, empty state, and command palette. Applying a layout replaces **content**, not the frame; overlays sit above both.
+- **Frame** surrounds the content and has one insertion point for it. The default chrome extension registers the sidebar, top bar, command line, pane headers, tab bar, empty state, and command palette. Applying a layout replaces **content**, not the frame; overlays sit above both.
 - **Content** is a tree of panes, row or column splits, and tab groups. Use `open` to add a pane, `move` to regroup it, and `layout` to swap the content tree. The most recently used child is the shown tab. Double-click a preview tab, run `pin`, or edit its context to keep it open.
 - **Pane state** lives in JSON context and a selection keyed by pane ID. The store derives **active** (most recently used non-follower) and **target** (most recently used targetable pane) from content recency. A follower can read the active pane or a specific pane by ID without becoming the active process itself. A link instead routes tab opens to a chosen pane.
 

@@ -6,6 +6,7 @@ import {
   createWorkspaceStore,
   defineExtension,
   definePane,
+  dispatchKey,
   pane,
   panesIn,
   tabs,
@@ -17,7 +18,14 @@ import chrome, { attempt, submit } from '../index.tsx';
 const demo = defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
-  panes: { note: definePane({ title: 'Note', Visual: () => <i>note</i> }) },
+  panes: {
+    note: definePane({ title: 'Note', Visual: () => <i>note</i> }),
+    detail: definePane({
+      title: 'Detail',
+      targetable: false,
+      Visual: () => <i>detail</i>,
+    }),
+  },
   layouts: {
     one: { title: 'One', build: () => pane('demo.note') },
     two: {
@@ -59,6 +67,73 @@ describe('the chrome extension', () => {
     const out = renderToStaticMarkup(<Workspace store={make()} />);
     expect(out).toContain('Open Note');
     expect(out).not.toContain('Open Top bar');
+    expect(out).not.toContain('Open Sidebar');
+  });
+
+  it('toggles the sidebar without changing the layout or losing access to registered panes', async () => {
+    const store = make();
+    const content = store.getState().content;
+    const render = () => renderToStaticMarkup(<Workspace store={store} />);
+    const sidebar = () =>
+      render().match(
+        /<aside[^>]*aria-label="Workspace sidebar".*?<\/aside>/
+      )?.[0];
+
+    expect(sidebar()).toContain('width:300px');
+    expect(sidebar()).toContain('aria-expanded="true"');
+    expect(sidebar()).toContain('>Note</span>');
+
+    dispatchKey(store, 'mod+\\');
+    expect(store.getState().content).toBe(content);
+    expect(sidebar()).toContain('width:56px');
+    expect(sidebar()).toContain('aria-label="Expand sidebar"');
+    expect(sidebar()).toContain('aria-label="Open Note"');
+    expect(sidebar()).not.toContain('>Note</span>');
+
+    expect(await submit(store, 'layout demo.two')).toBe(true);
+    expect(sidebar()).toContain('aria-expanded="false"');
+    store.run('chrome.toggleSidebar');
+    expect(sidebar()).toContain('aria-expanded="true"');
+
+    store.run('workspace.frame', { name: 'chrome.bare' });
+    expect(sidebar()).toBeUndefined();
+  });
+
+  it('explains when the sidebar is unavailable without consuming the shortcut', async () => {
+    const store = make('chrome.bare');
+    expect(dispatchKey(store, 'mod+\\')).toMatchObject({
+      handled: false,
+      defaultPrevented: false,
+    });
+
+    expect(await submit(store, 'chrome.toggleSidebar')).toBe(false);
+    expect(store.getState().transient.chrome?.error).toBe(
+      'This frame has no visible sidebar.'
+    );
+  });
+
+  it('marks the focused pane kind as current, or the target when chrome has focus', () => {
+    const store = make();
+    const render = () => renderToStaticMarkup(<Workspace store={store} />);
+    const indicators = () =>
+      render().match(/data-slot="sidebar-active-indicator"/g);
+    const current = () =>
+      Array.from(
+        render().matchAll(
+          /<button(?=[^>]*aria-current="true")[^>]*aria-label="Open ([^"]+)"/g
+        ),
+        (match) => match[1]
+      );
+
+    expect(current()).toEqual(['Note']);
+    expect(indicators()).toHaveLength(1);
+    store.run('workspace.open', { kind: 'demo.detail' });
+    expect(current()).toEqual(['Detail']);
+    store.run('chrome.toggleSidebar');
+    expect(current()).toEqual(['Detail']);
+    expect(indicators()).toHaveLength(1);
+    store.run('workspace.focus', { id: 'commandline' });
+    expect(current()).toEqual(['Note']);
   });
 
   it.each([

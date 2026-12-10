@@ -9,6 +9,7 @@ import {
   definePane,
   fixed,
   pane,
+  row,
   setTransient,
 } from '@constructive-workspace/core';
 
@@ -49,22 +50,23 @@ export default defineExtension({
     }),
   },
   frames: {
-    // The default chrome with a drawer between the content and the command
-    // line. The drawer is a pane of the frame that starts hidden.
     drawer: {
-      title: 'Top bar, terminal drawer and command line',
+      title: 'Sidebar, top bar, terminal drawer and command line',
       build: () =>
-        column(
-          pane('chrome.topbar', { size: fixed(40), locked: true }),
-          content(),
-          pane('terminal.console', {
-            id: DRAWER,
-            frame: 'drawer',
-            size: fixed(220),
-            locked: true,
-            hidden: true,
-          }),
-          pane('chrome.commandline', { size: fixed(34), locked: true })
+        row(
+          pane('chrome.sidebar', { size: 'auto', locked: true }),
+          column(
+            pane('chrome.topbar', { size: fixed(40), locked: true }),
+            content(),
+            pane('terminal.console', {
+              id: DRAWER,
+              frame: 'drawer',
+              size: fixed(220),
+              locked: true,
+              hidden: true,
+            }),
+            pane('chrome.commandline', { size: fixed(34), locked: true })
+          )
         ),
     },
   },

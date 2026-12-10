@@ -11,9 +11,16 @@ import {
   useIsPresent,
   useReducedMotion,
 } from 'motion/react';
-import type { ComponentProps } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentProps,
+} from 'react';
 
 const instant = { duration: 0 };
+const PresenceReady = createContext<boolean | null>(null);
 
 export function usePresenceMotion(preset: keyof typeof variants) {
   const reduced = useReducedMotion();
@@ -30,13 +37,20 @@ function Presence({
   children,
   layer,
 }: ComponentProps<WorkspaceMotion['Presence']>) {
+  const parentReady = useContext(PresenceReady);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (parentReady === null) setMounted(true);
+  }, [parentReady]);
   return (
-    <AnimatePresence
-      initial={false}
-      mode={layer === 'layout' ? 'popLayout' : 'sync'}
-    >
-      {children}
-    </AnimatePresence>
+    <PresenceReady.Provider value={parentReady ?? mounted}>
+      <AnimatePresence
+        initial={parentReady === true}
+        mode={layer === 'layout' ? 'popLayout' : 'sync'}
+      >
+        {children}
+      </AnimatePresence>
+    </PresenceReady.Provider>
   );
 }
 
@@ -79,6 +93,7 @@ function NodeFrame({
     <motion.div
       {...props}
       {...paneMotion}
+      initial={node.type === 'split' ? false : paneMotion.initial}
       inert={!present || node.hidden}
       style={frameStyle}
     >

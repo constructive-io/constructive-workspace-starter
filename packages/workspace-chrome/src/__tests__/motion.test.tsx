@@ -75,3 +75,39 @@ it('keeps a closing drawer out of the tab order and preserves its local state on
     vi.unstubAllGlobals();
   }
 });
+
+it('animates a new pane inside a split mounted after startup', async () => {
+  const demo = defineExtension({
+    id: 'demo',
+    apiVersion: API_VERSION,
+    panes: { note: definePane({ title: 'Note', Visual: () => null }) },
+    layouts: {
+      one: { title: 'One', build: () => pane('demo.note', { id: 'existing' }) },
+    },
+  });
+  const store = createWorkspaceStore({
+    extensions: [chrome, demo],
+    frame: 'chrome.bare',
+    layout: 'demo.one',
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  try {
+    await act(() => root.render(<Workspace store={store} />));
+    expect(
+      host.querySelector<HTMLElement>('[data-workspace-node="existing"]')?.style
+        .opacity
+    ).toBe('1');
+
+    act(() => store.run('workspace.open', { kind: 'demo.note' }));
+    expect(
+      host.querySelector<HTMLElement>('[data-workspace-node="note"]')?.style
+        .opacity
+    ).toBe('0');
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

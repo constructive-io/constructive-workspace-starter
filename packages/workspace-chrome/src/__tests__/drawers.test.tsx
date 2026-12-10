@@ -58,7 +58,7 @@ function Launch() {
   );
 }
 
-it('replaces only the front drawer and restores workspace focus on dismiss', async () => {
+it('replaces only the front drawer, loops its tab stops, and restores focus on dismiss', async () => {
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -67,6 +67,15 @@ it('replaces only the front drawer and restores workspace focus on dismiss', asy
       (node) => (node.getAttribute('aria-label') || node.textContent) === name
     )!;
   const dialog = () => host.querySelector('[role="dialog"]');
+  const tab = (shiftKey = false) =>
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
   const escape = () =>
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -96,6 +105,23 @@ it('replaces only the front drawer and restores workspace focus on dismiss', asy
     expect(dialog()).toBe(document.activeElement);
     expect(dialog()?.getAttribute('aria-label')).toBe('First file');
     expect(button('Inspect file').closest('[inert]')).not.toBeNull();
+
+    const close = dialog()!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close"]'
+    )!;
+    const replace = button('Replace first');
+    for (const control of [close, replace]) {
+      // jsdom does not lay out the visible buttons.
+      vi.spyOn(control, 'getClientRects').mockReturnValue([
+        new DOMRect(0, 0, 32, 32),
+      ] as unknown as DOMRectList);
+    }
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(replace);
+    expect(tab()).toBe(false);
+    expect(document.activeElement).toBe(close);
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(replace);
 
     await act(() => button('Replace first').click());
     expect(dialog()?.getAttribute('aria-label')).toBe('Second file');

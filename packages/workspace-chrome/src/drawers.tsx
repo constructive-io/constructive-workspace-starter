@@ -11,6 +11,7 @@ import {
 } from '@constructive-io/ui/stack';
 import { useIsPresent } from 'motion/react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { tabbable } from 'tabbable';
 
 export type {
   CardInjectedProps as DrawerInjectedProps,
@@ -102,6 +103,38 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       panel.removeAttribute('aria-modal');
     }
   }, [active, present]);
+
+  useLayoutEffect(() => {
+    const panel = header.current?.closest<HTMLElement>(
+      '[data-slot="stack-card"]'
+    );
+    if (!active || !panel) return;
+
+    const loopTab = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.key !== 'Tab' ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+
+      const stops = tabbable(panel);
+      const first = stops[0];
+      const last = stops.at(-1);
+      const boundary = event.shiftKey ? first : last;
+      const focused = panel.ownerDocument.activeElement;
+      if (!(focused instanceof HTMLElement) || !panel.contains(focused)) return;
+      if (focused !== boundary && stops.includes(focused)) return;
+
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    };
+
+    panel.ownerDocument.addEventListener('keydown', loopTab);
+    return () => panel.ownerDocument.removeEventListener('keydown', loopTab);
+  }, [active]);
 
   return (
     <div

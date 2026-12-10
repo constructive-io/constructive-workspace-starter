@@ -212,6 +212,14 @@ describe('the chrome extension', () => {
     expect(out).not.toMatch(/>[^<]*(first-note|second-note)[^<]*</);
   });
 
+  it('uses the pane display title for the tab tooltip', () => {
+    const store = make('chrome.default', 'demo.two');
+    store.run('workspace.open', { kind: 'demo.note', preview: true });
+    const out = renderToStaticMarkup(<Workspace store={store} />);
+    expect(out).toMatch(/<button(?=[^>]*role="tab")[^>]* title="First note"/);
+    expect(out).toMatch(/<button(?=[^>]*role="tab")[^>]* title="Note"/);
+  });
+
   it('does not show a close button for a non-closeable tab', () => {
     const store = make('chrome.default', 'demo.two');
     expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(

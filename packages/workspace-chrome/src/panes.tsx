@@ -208,13 +208,20 @@ function Sidebar({ store }: PaneProps) {
                     variant="ghost"
                     aria-label={label}
                     aria-current={selected || undefined}
-                    className={`h-8 min-w-8 shrink-0 justify-start gap-1 px-0 font-normal ${selected ? 'bg-(--accent-subtle) text-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle-hover)' : 'text-sidebar-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle) not-pointer-coarse:[&:hover]:text-foreground'}`}
+                    className={`h-8 min-w-8 shrink-0 justify-start gap-1 px-0 ${selected ? 'bg-(--accent-subtle) font-medium text-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle-hover)' : 'font-normal text-sidebar-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle) not-pointer-coarse:[&:hover]:text-foreground'}`}
                     onClick={() =>
                       attempt(store, () =>
                         store.run('workspace.open', { kind })
                       )
                     }
                   >
+                    {selected && (
+                      <span
+                        aria-hidden="true"
+                        data-slot="sidebar-active-indicator"
+                        className="pointer-events-none absolute -start-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-foreground"
+                      />
+                    )}
                     <span className="grid size-8 shrink-0 place-items-center">
                       <Icon aria-hidden="true" className="size-4" />
                     </span>

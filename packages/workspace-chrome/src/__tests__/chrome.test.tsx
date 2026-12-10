@@ -115,6 +115,8 @@ describe('the chrome extension', () => {
   it('marks the focused pane kind as current, or the target when chrome has focus', () => {
     const store = make();
     const render = () => renderToStaticMarkup(<Workspace store={store} />);
+    const indicators = () =>
+      render().match(/data-slot="sidebar-active-indicator"/g);
     const current = () =>
       Array.from(
         render().matchAll(
@@ -124,10 +126,12 @@ describe('the chrome extension', () => {
       );
 
     expect(current()).toEqual(['Note']);
+    expect(indicators()).toHaveLength(1);
     store.run('workspace.open', { kind: 'demo.detail' });
     expect(current()).toEqual(['Detail']);
     store.run('chrome.toggleSidebar');
     expect(current()).toEqual(['Detail']);
+    expect(indicators()).toHaveLength(1);
     store.run('workspace.focus', { id: 'commandline' });
     expect(current()).toEqual(['Note']);
   });

@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+'use client';
+
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { motion, useIsPresent } from 'motion/react';
 import {
   Command as CommandIcon,
   LayoutTemplate,
@@ -56,6 +59,8 @@ import {
   type PaneProps,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
+
+import { usePresenceMotion } from './motion.tsx';
 
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -283,8 +288,31 @@ function CommandLine({ store }: PaneProps) {
   );
 }
 
+function PaletteDraftHandoff({
+  draft,
+  store,
+}: {
+  draft: RefObject<string | null>;
+  store: WorkspaceStore;
+}) {
+  useEffect(
+    () => () => {
+      const line = draft.current;
+      if (line === null) return;
+      // The dialog restores its previous focus on a timer when it unmounts.
+      setTimeout(() => setTransient(store, 'chrome', { draft: line }));
+    },
+    [draft, store]
+  );
+  return null;
+}
+
 function Palette({ store }: PaneProps) {
   const [query, setQuery] = useState('');
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const draft = useRef<string | null>(null);
+  const present = useIsPresent();
+  const overlayMotion = usePresenceMotion('fade');
 
   const found = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -295,72 +323,86 @@ function Palette({ store }: PaneProps) {
           command.title.toLowerCase().includes(needle))
     );
   }, [query, store]);
-  const close = () => store.run('workspace.dismiss');
+  const close = () => {
+    if (present) store.run('workspace.dismiss');
+  };
   const choose = (id: string) => {
+    if (!present) return;
     const command = store.registry.commands.get(id)!;
-    close();
     const shape: ArgShape = command.args ?? {};
     const needs = Object.values(shape).some(
       (arg) => arg.spec.presence === 'required'
     );
     // A command that needs arguments is finished on the command line.
-    if (needs) setTransient(store, 'chrome', { draft: `${id} ` });
-    else attempt(store, () => store.run(id));
+    if (needs) draft.current = `${id} `;
+    close();
+    if (!needs) attempt(store, () => store.run(id));
   };
 
   return (
-    <CommandDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-      label="Commands"
-      shouldFilter={false}
-      className="overflow-hidden"
+    <motion.div
+      ref={setContainer}
+      {...overlayMotion}
+      className="fixed inset-0 z-[var(--z-layer-toast)]"
     >
-      <CommandInput
-        aria-label="Find a command"
-        placeholder="Find a command…"
-        value={query}
-        onValueChange={setQuery}
-      />
-      <CommandList
-        className="min-h-0 border-t bg-popover"
-        label="Available commands"
-      >
-        <CommandEmpty>No command matches.</CommandEmpty>
-        <CommandGroup heading="Workspace commands">
-          {found.map(([id, command]) => (
-            <CommandItem
-              key={id}
-              value={id}
-              className="gap-2"
-              onSelect={() => choose(id)}
-            >
-              <CommandIcon
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground"
-              />
-              <span className="min-w-0 truncate">{command.title}</span>
-              <code className="ms-auto shrink-0 text-2xs text-muted-foreground">
-                {id}
-              </code>
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </CommandList>
-      <footer className="relative flex justify-end gap-3 border-t px-3 py-2 text-2xs text-muted-foreground">
-        <span>
-          <Kbd>↑</Kbd> <Kbd>↓</Kbd> Navigate
-        </span>
-        <span>
-          <Kbd>Enter</Kbd> Run
-        </span>
-        <span>
-          <Kbd>Esc</Kbd> Close
-        </span>
-      </footer>
-    </CommandDialog>
+      {container && (
+        <CommandDialog
+          open
+          container={container}
+          overlayClassName="fixed inset-0 z-[var(--z-layer-toast)] bg-black/32 backdrop-blur-sm"
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+          label="Commands"
+          shouldFilter={false}
+          className="overflow-hidden data-[state=open]:animate-none data-[state=closed]:animate-none"
+        >
+          <PaletteDraftHandoff draft={draft} store={store} />
+          <CommandInput
+            aria-label="Find a command"
+            placeholder="Find a command…"
+            value={query}
+            onValueChange={setQuery}
+          />
+          <CommandList
+            className="min-h-0 border-t bg-popover"
+            label="Available commands"
+          >
+            <CommandEmpty>No command matches.</CommandEmpty>
+            <CommandGroup heading="Workspace commands">
+              {found.map(([id, command]) => (
+                <CommandItem
+                  key={id}
+                  value={id}
+                  className="gap-2"
+                  onSelect={() => choose(id)}
+                >
+                  <CommandIcon
+                    aria-hidden="true"
+                    className="size-3.5 text-muted-foreground"
+                  />
+                  <span className="min-w-0 truncate">{command.title}</span>
+                  <code className="ms-auto shrink-0 text-2xs text-muted-foreground">
+                    {id}
+                  </code>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+          <footer className="relative flex justify-end gap-3 border-t px-3 py-2 text-2xs text-muted-foreground">
+            <span>
+              <Kbd>↑</Kbd> <Kbd>↓</Kbd> Navigate
+            </span>
+            <span>
+              <Kbd>Enter</Kbd> Run
+            </span>
+            <span>
+              <Kbd>Esc</Kbd> Close
+            </span>
+          </footer>
+        </CommandDialog>
+      )}
+    </motion.div>
   );
 }
 

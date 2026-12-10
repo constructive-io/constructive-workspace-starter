@@ -18,6 +18,7 @@ describe('PaneCard', () => {
     expect(out).toContain('my-2');
     expect(out).toContain('bg-transparent');
     expect(out).toContain('rounded-none');
+    expect(out).not.toContain('opacity:0');
     expect(out).not.toMatch(/\b(?:bg-card|shadow-card)\b/);
     expect(out).toMatch(/data-slot="card-header"[^>]*>Summary/);
     expect(out).toMatch(/data-slot="card-content"[^>]*>Details/);
@@ -33,5 +34,16 @@ describe('PaneCard', () => {
     expect(out).toMatch(/\bbg-card\b/);
     expect(out).not.toContain('shadow-card');
     expect(out).toContain('Results');
+  });
+
+  it('places the initial entry state on the inset card root before effects', () => {
+    const out = renderToStaticMarkup(
+      <PaneCard appearance="inset" style={{ paddingInline: 4 }}>
+        Results
+      </PaneCard>
+    );
+
+    expect(out).toMatch(/data-slot="card"[^>]*style="[^"]*opacity:0/);
+    expect(out).toContain('padding-inline:4px');
   });
 });

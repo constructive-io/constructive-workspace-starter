@@ -57,6 +57,50 @@ tiles, and a list built with the Blocks card slots.
 If your app doesn't already scan the chrome package, add its `src` directory
 to the Tailwind `@source` list.
 
+## Open a workspace drawer
+
+Open the **Files** pane (or run `open hello.files`), click **Browse files**,
+then select a file. Its details slide in from the right, leaving the bucket's
+edge visible behind it. **Next file** replaces the top drawer. **All files**,
+the close button, or Escape pops it; clicking the backdrop closes the stack.
+On narrow screens the active drawer fills the viewport.
+
+The shell mounts `WorkspaceDrawerProvider` once around the workspace. Panes
+and other React plugin UI can use its typed API:
+
+```tsx
+import { Button } from '@constructive-io/ui/button';
+import {
+  useWorkspaceDrawers,
+  type DrawerInjectedProps,
+  type DrawerSpec,
+} from '@constructive-workspace/chrome/drawers';
+
+type DetailsProps = { fileName: string };
+
+function Details({ fileName, card }: DetailsProps & DrawerInjectedProps) {
+  return <Button onClick={card.close}>Done with {fileName}</Button>;
+}
+
+function FileAction({ fileName }: DetailsProps) {
+  const drawers = useWorkspaceDrawers();
+  const details: DrawerSpec<DetailsProps> = {
+    id: 'my-plugin.file-details',
+    title: fileName,
+    Component: Details,
+    props: { fileName },
+  };
+  return <Button onClick={() => drawers.push(details)}>Inspect file</Button>;
+}
+```
+
+Use `pop()` to go back, `replaceTop(spec)` to switch the current drawer
+without adding a level, or `clear()` to close the stack. A drawer's injected
+`card.push(spec)` opens a child from that drawer. Namespace IDs by plugin.
+Drawer state is local to the provider, not persisted in workspace state.
+Use the card stack for navigation between drawers; the same provider also
+hosts Blocks' `SheetStackProvider` for plugins that render nested Sheets.
+
 ## What is here
 
 | Path                             | What                                                                                                                                                                                                                                                                |

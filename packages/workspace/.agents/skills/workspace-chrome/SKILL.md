@@ -61,9 +61,14 @@ The default frame also marks a pane as `active`, `target` or `follows ...` in it
 | A status bar            | Add a pane, and a frame with it below `content()`                          |
 | A drawer                | The same, with `hidden: true` on the pane; see below                       |
 
-## A drawer
+## Drawers
 
-A drawer is a pane of the frame that starts hidden. Any node can have `hidden: true`: it keeps its place and its state, stays mounted, and takes no room. `workspace.toggle` shows it and focuses it, or hides it and gives the focus back to the content. A key opens it (see `workspace-commands`, "Where a key works"). `examples/terminal-drawer` is one to copy:
+For right-side drawers that overlay the workspace and stack, use
+`useWorkspaceDrawers()` from `@constructive-workspace/chrome/drawers` inside
+the shell's `WorkspaceDrawerProvider`. Use this hidden frame pane pattern
+instead when the panel should take space in the layout, like the terminal.
+
+A frame drawer is a pane that starts hidden. Any node can have `hidden: true`: it keeps its place and its state, stays mounted, and takes no room. `workspace.toggle` shows it and focuses it, or hides it and gives the focus back to the content. A key opens it (see `workspace-commands`, "Where a key works"). `examples/terminal-drawer` is one to copy:
 
 ```ts
 frames: {

@@ -5,8 +5,12 @@ import { createRoot } from 'react-dom/client';
 import extensions from 'virtual:workspace-extensions';
 
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
+import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import { createWorkspaceStore } from '@constructive-workspace/core';
-import { Workspace } from '@constructive-workspace/core/react';
+import {
+  Workspace,
+  WorkspaceProvider,
+} from '@constructive-workspace/core/react';
 
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 const updateTheme = () =>
@@ -33,10 +37,14 @@ for (const { id, reason } of store.registry.refused)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TooltipProvider delay={350}>
-      <Workspace
-        store={store}
-        className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
-      />
+      <WorkspaceProvider store={store}>
+        <WorkspaceDrawerProvider>
+          <Workspace
+            store={store}
+            className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+          />
+        </WorkspaceDrawerProvider>
+      </WorkspaceProvider>
     </TooltipProvider>
   </StrictMode>
 );

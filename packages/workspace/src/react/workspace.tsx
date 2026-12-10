@@ -278,7 +278,8 @@ function Keys({
   useEffect(() => {
     const mac = /mac/i.test(navigator.platform);
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || workspace.current?.closest('[inert]'))
+        return;
       // A bare key belongs to whatever field is being typed in.
       const typing =
         event.target instanceof HTMLElement &&

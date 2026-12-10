@@ -8,7 +8,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.tsx",
-    "./pane-card": "./src/pane-card.tsx"
+    "./pane-card": "./src/pane-card.tsx",
+    "./drawers": "./src/drawers.tsx"
   },
   "constructive": {
     "workspace": {

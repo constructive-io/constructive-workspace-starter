@@ -1,5 +1,11 @@
 import { lazy } from 'react';
-import { LayoutGrid, List, PanelRight, Sparkles } from 'lucide-react';
+import {
+  FolderOpen,
+  LayoutGrid,
+  List,
+  PanelRight,
+  Sparkles,
+} from 'lucide-react';
 
 import {
   API_VERSION,
@@ -66,6 +72,12 @@ export default defineExtension({
       icon: LayoutGrid,
       description: 'See Blocks cards inside a workspace pane',
       Visual: lazy(() => import('./cards.tsx')),
+    }),
+    files: definePane({
+      title: 'Files',
+      icon: FolderOpen,
+      description: 'Browse sample files in stacked drawers',
+      Visual: lazy(() => import('./files.tsx')),
     }),
   },
   commands: {

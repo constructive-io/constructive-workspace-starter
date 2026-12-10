@@ -14,12 +14,15 @@ A frame is a tree with exactly one `content()`:
 ```ts
 frames: {
   default: {
-    title: 'Top bar and command line',
+    title: 'Sidebar, top bar and command line',
     build: () =>
-      column(
-        pane('chrome.topbar', { size: fixed(40), locked: true }),
-        content(),
-        pane('chrome.commandline', { size: fixed(34), locked: true })
+      row(
+        pane('chrome.sidebar', { size: 'auto', locked: true }),
+        column(
+          pane('chrome.topbar', { size: fixed(40), locked: true }),
+          content(),
+          pane('chrome.commandline', { size: fixed(34), locked: true })
+        )
       ),
   },
 },
@@ -30,6 +33,12 @@ The app picks one: `createWorkspaceStore({ frame: 'chrome.default' })`. `frame c
 ## A bar
 
 A bar is a pane with `frame: 'none'`, `single: true`, `internal: true`, placed in a frame with a `fixed` size and `locked: true`. It reads state with `useWorkspace` and acts with `store.run`. A sidebar is the same thing in a `row`.
+
+The default sidebar uses `size: 'auto'` so it can animate its width. It lists
+registered non-internal panes using their `title` and optional `icon` and opens
+them with `workspace.open`. `chrome.toggleSidebar` (Ctrl/⌘+\) toggles the rail
+without changing the frame or content. A frame without a sidebar keeps the
+pane launchers in `chrome.topbar`.
 
 ## An overlay
 

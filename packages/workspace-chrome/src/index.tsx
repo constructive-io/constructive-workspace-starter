@@ -2,12 +2,15 @@ import {
   API_VERSION,
   column,
   content,
+  defineCommand,
   defineExtension,
   fixed,
   pane,
+  row,
+  setTransient,
 } from '@constructive-workspace/core';
 
-import { PaneFrame, TabBar, panes } from './panes.tsx';
+import { PaneFrame, TabBar, hasSidebar, panes } from './panes.tsx';
 import { workspaceMotion } from './motion.tsx';
 
 export { attempt, submit } from './panes.tsx';
@@ -23,14 +26,31 @@ export default defineExtension({
   motion: workspaceMotion,
   tabBar: TabBar,
   empty: 'chrome.empty',
+  commands: {
+    toggleSidebar: defineCommand({
+      title: 'Toggle sidebar',
+      history: false,
+      run(store, _args, { key }) {
+        const { frame, transient } = store.getState();
+        if (!hasSidebar(frame)) return key?.pass();
+        setTransient(store, 'chrome', {
+          ...transient.chrome,
+          sidebarCollapsed: transient.chrome?.sidebarCollapsed !== true,
+        });
+      },
+    }),
+  },
   frames: {
     default: {
-      title: 'Top bar and command line',
+      title: 'Sidebar, top bar and command line',
       build: () =>
-        column(
-          pane('chrome.topbar', { size: fixed(40), locked: true }),
-          content(),
-          pane('chrome.commandline', { size: fixed(34), locked: true })
+        row(
+          pane('chrome.sidebar', { size: 'auto', locked: true }),
+          column(
+            pane('chrome.topbar', { size: fixed(40), locked: true }),
+            content(),
+            pane('chrome.commandline', { size: fixed(34), locked: true })
+          )
         ),
     },
     bare: {
@@ -39,6 +59,7 @@ export default defineExtension({
     },
   },
   keys: [
+    { key: 'mod+\\', command: 'chrome.toggleSidebar' },
     {
       key: 'mod+k',
       command: 'workspace.overlay',

@@ -6,6 +6,7 @@ import {
   createWorkspaceStore,
   defineExtension,
   definePane,
+  dispatchKey,
   pane,
   panesIn,
   tabs,
@@ -59,6 +60,36 @@ describe('the chrome extension', () => {
     const out = renderToStaticMarkup(<Workspace store={make()} />);
     expect(out).toContain('Open Note');
     expect(out).not.toContain('Open Top bar');
+    expect(out).not.toContain('Open Sidebar');
+  });
+
+  it('toggles the sidebar without changing the layout or losing access to registered panes', async () => {
+    const store = make();
+    const content = store.getState().content;
+    const render = () => renderToStaticMarkup(<Workspace store={store} />);
+    const sidebar = () =>
+      render().match(
+        /<aside[^>]*aria-label="Workspace sidebar".*?<\/aside>/
+      )?.[0];
+
+    expect(sidebar()).toContain('width:300px');
+    expect(sidebar()).toContain('aria-expanded="true"');
+    expect(sidebar()).toContain('>Note</span>');
+
+    dispatchKey(store, 'mod+\\');
+    expect(store.getState().content).toBe(content);
+    expect(sidebar()).toContain('width:56px');
+    expect(sidebar()).toContain('aria-label="Expand sidebar"');
+    expect(sidebar()).toContain('aria-label="Open Note"');
+    expect(sidebar()).not.toContain('>Note</span>');
+
+    expect(await submit(store, 'layout demo.two')).toBe(true);
+    expect(sidebar()).toContain('aria-expanded="false"');
+    store.run('chrome.toggleSidebar');
+    expect(sidebar()).toContain('aria-expanded="true"');
+
+    store.run('workspace.frame', { name: 'chrome.bare' });
+    expect(sidebar()).toBeUndefined();
   });
 
   it.each([

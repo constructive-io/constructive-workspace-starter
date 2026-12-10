@@ -1,17 +1,27 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { motion, useIsPresent } from 'motion/react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
+import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import {
   Command as CommandIcon,
   LayoutTemplate,
   Layers3,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelTop,
   Search,
   SquareTerminal,
   X,
 } from 'lucide-react';
 
+import { transitions } from '@constructive-io/ui';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import {
@@ -38,6 +48,11 @@ import {
   TabsTrigger,
 } from '@constructive-io/ui/tabs';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@constructive-io/ui/tooltip';
+import {
   EmptyState,
   Panel,
   TooltipIconButton,
@@ -53,6 +68,8 @@ import {
   setTransient,
   type ArgShape,
   type Completion,
+  type JsonObject,
+  type LayoutNode,
   type WorkspaceStore,
   type PaneFrameProps,
   type TabsProps,
@@ -65,15 +82,23 @@ import { usePresenceMotion } from './motion.tsx';
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
+function setCommandFeedback(store: WorkspaceStore, feedback: JsonObject) {
+  const { sidebarCollapsed } = store.getState().transient.chrome ?? {};
+  setTransient(store, 'chrome', {
+    ...(typeof sidebarCollapsed === 'boolean' ? { sidebarCollapsed } : {}),
+    ...feedback,
+  });
+}
+
 // Runs something for the chrome and keeps what it said, or what went wrong,
 // where the command line shows it. Returns whether it worked.
 export function attempt(store: WorkspaceStore, action: () => unknown): boolean {
   try {
     const output = action();
-    setTransient(store, 'chrome', typeof output === 'string' ? { output } : {});
+    setCommandFeedback(store, typeof output === 'string' ? { output } : {});
     return true;
   } catch (error) {
-    setTransient(store, 'chrome', { error: messageOf(error) });
+    setCommandFeedback(store, { error: messageOf(error) });
     return false;
   }
 }
@@ -83,12 +108,12 @@ export function attempt(store: WorkspaceStore, action: () => unknown): boolean {
 export function submit(store: WorkspaceStore, line: string): Promise<boolean> {
   return runLine(store, line).then(
     (output) => {
-      setTransient(store, 'chrome', output ? { output } : {});
+      setCommandFeedback(store, output ? { output } : {});
       return true;
     },
     (error: unknown) => {
       const output = error instanceof CommandLineError ? error.output : '';
-      setTransient(store, 'chrome', {
+      setCommandFeedback(store, {
         error: messageOf(error),
         ...(output ? { output } : {}),
       });
@@ -97,27 +122,136 @@ export function submit(store: WorkspaceStore, line: string): Promise<boolean> {
   );
 }
 
+export function hasSidebar(node: LayoutNode): boolean {
+  if (node.hidden) return false;
+  if (node.type === 'pane') return node.kind === 'chrome.sidebar';
+  return node.type === 'split' && node.children.some(hasSidebar);
+}
+
+function Sidebar({ store }: PaneProps) {
+  const collapsed = useWorkspace(
+    (state) => state.transient.chrome?.sidebarCollapsed === true
+  );
+  const reduced = useReducedMotion();
+  const panesId = useId();
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+
+  return (
+    <motion.aside
+      aria-label="Workspace sidebar"
+      initial={false}
+      animate={{ width: collapsed ? 56 : 300 }}
+      transition={reduced ? { duration: 0 } : transitions.panel}
+      className="flex min-h-0 max-w-[65vw] flex-1 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar text-sidebar-foreground"
+    >
+      <div className="flex h-10 shrink-0 items-center border-b border-sidebar-border bg-background/50 ps-[11px]">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="size-8 shrink-0 text-muted-foreground hover:bg-overlay-hover hover:text-foreground"
+              aria-label={toggleLabel}
+              aria-expanded={!collapsed}
+              aria-controls={panesId}
+              onClick={() => store.run('chrome.toggleSidebar')}
+            >
+              <ToggleIcon aria-hidden="true" className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">{toggleLabel}</TooltipContent>
+        </Tooltip>
+      </div>
+      <div className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap ps-[11px] text-foreground">
+        <span className="grid size-8 shrink-0 place-items-center">
+          <Layers3 aria-hidden="true" className="size-4 text-primary" />
+        </span>
+        {!collapsed && (
+          <span className="truncate pe-3 text-sm font-medium">Workspace</span>
+        )}
+      </div>
+      <div
+        aria-hidden="true"
+        className="mx-[11px] border-t border-sidebar-border"
+      />
+      <nav
+        id={panesId}
+        aria-label="Open a pane"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto py-2 ps-[11px] pe-3"
+      >
+        {!collapsed && (
+          <span
+            aria-hidden="true"
+            className="truncate px-2 py-1 text-xs font-medium text-muted-foreground"
+          >
+            Panes
+          </span>
+        )}
+        {[...store.registry.panes]
+          .filter(([, pane]) => !pane.internal)
+          .map(([kind, pane]) => {
+            const Icon = pane.icon ?? PanelTop;
+            const label = `Open ${pane.title}`;
+            return (
+              <Tooltip key={kind} disabled={!collapsed}>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={label}
+                    className="h-8 min-w-8 shrink-0 justify-start gap-1 px-0 font-normal text-sidebar-foreground hover:bg-overlay-hover hover:text-foreground"
+                    onClick={() =>
+                      attempt(store, () =>
+                        store.run('workspace.open', { kind })
+                      )
+                    }
+                  >
+                    <span className="grid size-8 shrink-0 place-items-center">
+                      <Icon aria-hidden="true" className="size-4" />
+                    </span>
+                    {!collapsed && (
+                      <span className="truncate pe-2">{pane.title}</span>
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">{label}</TooltipContent>
+              </Tooltip>
+            );
+          })}
+      </nav>
+    </motion.aside>
+  );
+}
+
 function TopBar({ store }: PaneProps) {
   const layoutName = useWorkspace((state) => state.layoutName);
+  const sidebar = useWorkspace((state) => hasSidebar(state.frame));
   const { layouts, panes } = store.registry;
-  const kinds = [...panes].filter(([, pane]) => !pane.internal);
+  const kinds = sidebar ? [] : [...panes].filter(([, pane]) => !pane.internal);
   return (
     <header
       className="flex min-w-0 flex-1 items-center gap-2 border-b border-sidebar-border bg-sidebar px-2.5"
       aria-label="Workspace toolbar"
     >
-      <div className="flex shrink-0 items-center gap-2">
-        <Layers3
-          aria-hidden="true"
-          className="size-3.5 text-muted-foreground"
-        />
-        <strong className="hidden text-sm font-medium sm:inline">
-          Workspace
-        </strong>
-      </div>
+      {!sidebar && (
+        <div className="flex shrink-0 items-center gap-2">
+          <Layers3
+            aria-hidden="true"
+            className="size-3.5 text-muted-foreground"
+          />
+          <strong className="hidden text-sm font-medium sm:inline">
+            Workspace
+          </strong>
+        </div>
+      )}
       {layouts.size > 0 && (
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <span aria-hidden="true" className="h-4 w-px bg-sidebar-border" />
+          {!sidebar && (
+            <span aria-hidden="true" className="h-4 w-px bg-sidebar-border" />
+          )}
           <Select
             value={layoutName}
             onValueChange={(name) =>
@@ -172,7 +306,11 @@ function TopBar({ store }: PaneProps) {
       </div>
       <span
         aria-hidden="true"
-        className="h-4 w-px shrink-0 bg-sidebar-border"
+        className={
+          sidebar
+            ? 'ms-auto h-4 w-px shrink-0 bg-sidebar-border'
+            : 'h-4 w-px shrink-0 bg-sidebar-border'
+        }
       />
       <TooltipIconButton
         label="Commands"
@@ -201,7 +339,7 @@ function CommandLine({ store }: PaneProps) {
     if (typeof draft !== 'string') return;
     setLine(draft);
     input.current?.focus();
-    setTransient(store, 'chrome', {});
+    setCommandFeedback(store, {});
   }, [draft, store]);
   const onTab = () => {
     const { from, items } = complete(store, line);
@@ -300,7 +438,7 @@ function PaletteDraftHandoff({
       const line = draft.current;
       if (line === null) return;
       // The dialog restores its previous focus on a timer when it unmounts.
-      setTimeout(() => setTransient(store, 'chrome', { draft: line }));
+      setTimeout(() => setCommandFeedback(store, { draft: line }));
     },
     [draft, store]
   );
@@ -583,6 +721,7 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
 const chromePane = { frame: 'none', single: true, internal: true } as const;
 
 export const panes = {
+  sidebar: definePane({ title: 'Sidebar', Visual: Sidebar, ...chromePane }),
   topbar: definePane({ title: 'Top bar', Visual: TopBar, ...chromePane }),
   commandline: definePane({
     title: 'Command line',

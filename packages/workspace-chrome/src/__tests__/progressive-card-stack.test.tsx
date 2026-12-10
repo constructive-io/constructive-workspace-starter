@@ -227,7 +227,15 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
       (button) => button.textContent === 'Inspect another'
     )!;
     await act(() => another.click());
-    await act(() => shade.click());
+    await act(() =>
+      active().dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    );
     expect(active()).toBeNull();
     expect(another).toBe(document.activeElement);
 

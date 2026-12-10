@@ -542,7 +542,7 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
     >
       <TabsList
         aria-label="Open panes"
-        className="h-8 w-full shrink-0 justify-start gap-0.5 rounded-none border-b bg-transparent px-1 [&_[data-slot=tabs-indicator]]:rounded-md [&_[data-slot=tabs-indicator]]:bg-overlay-hover [&_[data-slot=tabs-indicator]]:shadow-none"
+        className="min-h-8 w-full shrink-0 justify-start gap-0.5 rounded-none bg-transparent px-2 [&_[data-slot=tabs-indicator]]:hidden"
       >
         {tabs.children.map((pane) => {
           const definition = store.registry.panes.get(pane.kind);
@@ -561,7 +561,7 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
               onDoubleClick={() => {
                 if (pane.preview) store.run('workspace.pin', { id: pane.id });
               }}
-              className="h-7 min-h-7 gap-1.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
+              className="min-h-6 min-w-0 cursor-pointer gap-1.5 rounded-md px-2 py-1 text-xs leading-4 font-normal text-muted-foreground transition-[color,background-color] hover:bg-[var(--accent-subtle,var(--overlay-hover))] hover:text-foreground data-[active]:bg-[var(--accent-subtle,var(--overlay-hover))] motion-reduce:transition-none"
             >
               <span aria-hidden="true">
                 <Icon className="size-3.5" />

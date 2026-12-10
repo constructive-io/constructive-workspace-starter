@@ -106,7 +106,7 @@ function Inspector({ index, onNext }: { index: number; onNext: () => void }) {
       {next ? (
         <Button
           onClick={onNext}
-          className="w-full justify-between group-data-[position=position-2]/progressive:bg-secondary group-data-[position=position-2]/progressive:text-secondary-foreground group-data-[position=position-2]/progressive:hover:bg-secondary/80"
+          className="w-full justify-between group-data-[position=position-2]/progressive:border-transparent group-data-[position=position-2]/progressive:bg-secondary group-data-[position=position-2]/progressive:text-secondary-foreground group-data-[position=position-2]/progressive:shadow-none group-data-[position=position-2]/progressive:hover:bg-secondary/80 group-data-[position=position-2]/progressive:focus-visible:ring-muted-foreground/35"
         >
           Open {next.name.toLowerCase()} <ArrowRight aria-hidden />
         </Button>
@@ -155,6 +155,12 @@ export default function Flow() {
       title: step.name,
       description: 'Event pipeline',
       policy: {
+        backdrop:
+          step.id === 'normalize'
+            ? 'dim'
+            : step.id === 'preview'
+              ? 'viewport-dim'
+              : 'none',
         width:
           index % 2 === 0 ? 320 : { preferred: 'flex', min: 320, max: 370 },
       },
@@ -170,7 +176,7 @@ export default function Flow() {
       gap={10}
       className="rounded-xl"
     >
-      <div className="h-full overflow-auto rounded-xl bg-muted/45 p-4 [background-image:radial-gradient(--theme(--color-border)_1px,transparent_1px)] [background-size:17px_17px] sm:p-6">
+      <div className="h-full overflow-auto rounded-xl bg-muted/45 p-4 [background-image:radial-gradient(--theme(--color-border)_1px,transparent_1px)] [background-size:17px_17px] sm:p-6 dark:bg-background">
         <div className="mx-auto max-w-4xl">
           <div className="mb-7 flex items-center gap-3">
             <span className="rounded-xl bg-background p-2.5 shadow-sm">

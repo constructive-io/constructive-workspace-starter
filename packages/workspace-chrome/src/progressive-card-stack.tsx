@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@constructive-io/ui/card';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft } from 'lucide-react';
 import {
   AnimatePresence,
   motion,
@@ -23,10 +23,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from 'react';
+import { tabbable } from 'tabbable';
 
 import type { Json } from '@constructive-workspace/core';
 import {
@@ -94,6 +96,8 @@ function ProgressiveSurface({
   duration,
   ease,
   edgeShadows,
+  modal,
+  breakout,
   intrinsic,
   reportWidth,
   snapshots,
@@ -107,6 +111,8 @@ function ProgressiveSurface({
   duration?: number;
   ease?: readonly [number, number, number, number];
   edgeShadows: boolean;
+  modal: boolean;
+  breakout: boolean;
   intrinsic: boolean;
   reportWidth: (id: string, width: number) => void;
   snapshots: Map<string, Snapshot>;
@@ -125,9 +131,10 @@ function ProgressiveSurface({
   const active = present && placement?.role === 'position-1';
   const full =
     placement?.role === 'position-1' || placement?.role === 'position-2';
-  const expanded = present && full;
+  const expanded = present && (active || (!modal && full));
   const peek = placement?.role === 'peek-1' || placement?.role === 'peek-2';
-  const peekAction = present && peek ? onPeek : undefined;
+  const primaryPeek = placement?.role === 'peek-1';
+  const peekAction = present && primaryPeek && !modal ? onPeek : undefined;
 
   useLayoutEffect(() => {
     if (present) snapshots.set(entry.id, snapshot);
@@ -175,6 +182,8 @@ function ProgressiveSurface({
       data-card-id={entry.id}
       data-position={present ? placement?.role : undefined}
       aria-labelledby={expanded ? titleId : undefined}
+      role={active && modal ? 'dialog' : undefined}
+      aria-modal={active && modal ? true : undefined}
       aria-hidden={(!expanded && !peekAction) || undefined}
       inert={!expanded && !peekAction}
       tabIndex={active ? -1 : undefined}
@@ -192,17 +201,17 @@ function ProgressiveSurface({
       }}
       exit="exit"
       transition={transition}
-      style={{ width, zIndex: placement?.layer ?? 0 }}
-      className="group/progressive absolute inset-y-0 left-0 outline-none"
+      style={{ width, zIndex: active && modal ? 6 : (placement?.layer ?? 0) }}
+      className={`group/progressive absolute inset-y-0 left-0 outline-none ${(modal && active) || breakout ? '' : 'max-h-[28rem]'}`}
     >
       <Card
         inert={!expanded}
         size="sm"
         variant="flat"
-        className={`relative h-full gap-0 overflow-hidden py-0 ${peek ? 'bg-muted' : ''}`}
+        className={`relative h-full gap-0 overflow-hidden rounded-xl py-0 [--progressive-surface:var(--card)] ${active ? 'dark:[--progressive-surface:color-mix(in_oklch,var(--card),var(--foreground)_9%)]' : ''} ${peek ? (primaryPeek ? 'border-0 bg-muted' : 'border-0 bg-border/70') : 'bg-(--progressive-surface)'}`}
       >
         {peek && edgeShadows && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-linear-to-r from-foreground/10 to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-foreground/8" />
         )}
         <div
           className={`flex min-h-0 flex-1 flex-col ${full ? '' : 'invisible'}`}
@@ -223,7 +232,7 @@ function ProgressiveSurface({
                   : undefined
               }
             >
-              <CardHeader className="sticky top-0 z-10 gap-1 border-b border-border/50 bg-card py-4 pr-20">
+              <CardHeader className="sticky top-0 z-10 gap-1 border-b border-foreground/5 bg-(--progressive-surface) py-4 pr-20">
                 {active && (
                   <Button
                     variant="ghost"
@@ -252,12 +261,43 @@ function ProgressiveSurface({
         <Button
           variant="ghost"
           aria-label={`Back to ${entry.title}`}
-          className="absolute inset-y-0 left-0 h-full min-w-0 p-0 hover:bg-primary/15 focus-visible:bg-primary/20 focus-visible:outline-offset-[-2px]"
+          className="absolute inset-y-0 left-0 h-full min-w-0 flex-col justify-start gap-2 overflow-hidden rounded-l-xl rounded-r-none p-0 pt-4 text-muted-foreground hover:bg-foreground/8 hover:text-foreground focus-visible:bg-foreground/8 focus-visible:outline-offset-[-2px]"
           style={{ width: placement?.exposed }}
           onClick={() => peekAction(entry.id)}
-        />
+        >
+          <ChevronLeft aria-hidden className="size-3.5 shrink-0" />
+          <span
+            aria-hidden
+            className="rotate-180 truncate text-[11px] [writing-mode:vertical-rl]"
+          >
+            {entry.title}
+          </span>
+        </Button>
       )}
     </motion.section>
+  );
+}
+
+function StackShade({
+  onBack,
+  noMotion,
+}: {
+  onBack: () => void;
+  noMotion: boolean;
+}) {
+  const present = useIsPresent();
+  return (
+    <motion.div
+      data-slot="progressive-backdrop"
+      aria-hidden="true"
+      className={`absolute inset-0 z-5 bg-black/25 dark:bg-black/50 ${present ? '' : 'pointer-events-none'}`}
+      initial={noMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={noMotion ? { duration: 0 } : transitions.fade}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={present ? onBack : undefined}
+    />
   );
 }
 
@@ -284,9 +324,11 @@ export function ProgressiveCardStack({
   ...options
 }: ProgressiveCardStackProps) {
   const host = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const snapshots = useRef(new Map<string, Snapshot>()).current;
   const [available, setAvailable] = useState(0);
+  const [viewportBounds, setViewportBounds] = useState<CSSProperties>();
   const [intrinsicWidths, setIntrinsicWidths] = useState(
     new Map<string, number>()
   );
@@ -307,6 +349,12 @@ export function ProgressiveCardStack({
     intrinsicWidths
   );
   const top = entries.at(-1)?.id;
+  const activePolicy = top === undefined ? undefined : policies.get(top);
+  const backdrop = activePolicy?.backdrop ?? 'none';
+  const modal = backdrop !== 'none';
+  const viewportDim = backdrop === 'viewport-dim';
+  const modalPanel = () =>
+    dialog.current?.querySelector<HTMLElement>('[aria-modal="true"]');
 
   useLayoutEffect(() => {
     const node = host.current!;
@@ -317,6 +365,56 @@ export function ProgressiveCardStack({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    if (!viewportDim) return;
+    const element = dialog.current!;
+    const anchor = host.current!;
+    const update = () => {
+      const { x, y, width, height } = anchor.getBoundingClientRect();
+      setViewportBounds({
+        left: x,
+        top: y,
+        width,
+        height,
+        borderRadius: getComputedStyle(anchor).borderRadius,
+      });
+    };
+    element.close();
+    element.showModal();
+    element
+      .querySelector<HTMLElement>('[aria-modal="true"]')
+      ?.focus({ preventScroll: true });
+    update();
+    const view = anchor.ownerDocument.defaultView;
+    view?.addEventListener('resize', update);
+    view?.addEventListener('scroll', update, true);
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(update);
+    observer?.observe(anchor);
+    return () => {
+      observer?.disconnect();
+      view?.removeEventListener('resize', update);
+      view?.removeEventListener('scroll', update, true);
+      element.close();
+      element.open = true;
+    };
+  }, [viewportDim]);
+  useLayoutEffect(() => {
+    if (!modal) return;
+    const element = dialog.current!;
+    const panel = element.querySelector<HTMLElement>('[aria-modal="true"]');
+    if (!panel) return;
+    const keepFocus = (event: FocusEvent) => {
+      if (event.target instanceof Node && !panel.contains(event.target))
+        panel.focus({ preventScroll: true });
+    };
+    if (!panel.contains(panel.ownerDocument.activeElement))
+      panel.focus({ preventScroll: true });
+    panel.ownerDocument.addEventListener('focusin', keepFocus);
+    return () => panel.ownerDocument.removeEventListener('focusin', keepFocus);
+  }, [modal, top]);
   useLayoutEffect(() => {
     if (!top && opener.current?.isConnected) {
       opener.current.focus({ preventScroll: true });
@@ -337,62 +435,113 @@ export function ProgressiveCardStack({
   return (
     <div
       ref={host}
-      tabIndex={-1}
       className={`relative isolate h-full min-h-0 overflow-hidden ${className ?? ''}`}
-      onClick={(event) => {
-        if (top && event.target === event.currentTarget)
-          event.currentTarget.focus({ preventScroll: true });
-      }}
-      onKeyDown={(event) => {
-        if (
-          top &&
-          event.key === 'Escape' &&
-          !event.defaultPrevented &&
-          !event.nativeEvent.isComposing &&
-          event.nativeEvent.keyCode !== 229
-        ) {
-          event.preventDefault();
-          onBack();
-        }
-      }}
     >
-      <div
-        className="h-full"
-        inert={Boolean(top)}
-        onFocusCapture={(event) => {
-          if (!top && event.target instanceof HTMLElement)
-            opener.current = event.target;
+      <dialog
+        ref={dialog}
+        open
+        role="presentation"
+        className={`m-0 h-full w-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent ${viewportDim ? 'fixed inset-0' : 'relative inset-auto rounded-[inherit]'}`}
+        onCancel={(event) => event.preventDefault()}
+        onKeyDown={(event) => {
+          if (
+            modal &&
+            event.key === 'Tab' &&
+            !event.defaultPrevented &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey
+          ) {
+            const panel = modalPanel();
+            if (!panel) return;
+            const stops = tabbable(panel);
+            const first = stops[0];
+            const last = stops.at(-1);
+            if (
+              event.target === panel ||
+              event.target === (event.shiftKey ? first : last)
+            ) {
+              event.preventDefault();
+              (event.shiftKey ? last : first)?.focus();
+            }
+          }
+          if (
+            top &&
+            event.key === 'Escape' &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            event.nativeEvent.keyCode !== 229
+          ) {
+            event.preventDefault();
+            onBack();
+          }
         }}
       >
-        {children}
-      </div>
-      <AnimatePresence custom={{ ids, width: available }}>
-        {entries.map((entry) => {
-          if (!mounted.has(entry.id)) return null;
-          const policy = policies.get(entry.id)!;
-          const preferred =
-            typeof policy.width === 'object'
-              ? policy.width.preferred
-              : policy.width;
-          return (
-            <ProgressiveSurface
-              key={entry.id}
-              entry={entry}
-              placement={placements.get(entry.id)}
-              available={available}
-              noMotion={Boolean(reducedMotion || policy.motion === 'none')}
-              duration={duration}
-              ease={ease}
-              edgeShadows={edgeShadows}
-              intrinsic={preferred === 'intrinsic'}
-              reportWidth={reportWidth}
-              snapshots={snapshots}
+        <AnimatePresence>
+          {modal && (
+            <StackShade
+              key="shade"
               onBack={onBack}
-              onPeek={onPeek}
+              noMotion={Boolean(
+                reducedMotion || activePolicy?.motion === 'none'
+              )}
             />
-          );
-        })}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+        <div
+          tabIndex={-1}
+          className={
+            viewportDim
+              ? 'absolute overflow-hidden outline-none'
+              : 'relative h-full outline-none'
+          }
+          style={viewportDim ? viewportBounds : undefined}
+          onClick={(event) => {
+            if (top && !modal && event.target === event.currentTarget)
+              event.currentTarget.focus({ preventScroll: true });
+          }}
+        >
+          <div
+            className="h-full"
+            inert={Boolean(top)}
+            onFocusCapture={(event) => {
+              if (!top && event.target instanceof HTMLElement)
+                opener.current = event.target;
+            }}
+          >
+            {children}
+          </div>
+          <AnimatePresence custom={{ ids, width: available }}>
+            {entries.map((entry) => {
+              if (!mounted.has(entry.id)) return null;
+              const policy = policies.get(entry.id)!;
+              const preferred =
+                typeof policy.width === 'object'
+                  ? policy.width.preferred
+                  : policy.width;
+              return (
+                <ProgressiveSurface
+                  key={entry.id}
+                  entry={entry}
+                  placement={placements.get(entry.id)}
+                  available={available}
+                  noMotion={Boolean(reducedMotion || policy.motion === 'none')}
+                  duration={duration}
+                  ease={ease}
+                  edgeShadows={edgeShadows}
+                  modal={modal}
+                  breakout={policy.layout === 'breakout'}
+                  intrinsic={preferred === 'intrinsic'}
+                  reportWidth={reportWidth}
+                  snapshots={snapshots}
+                  onBack={onBack}
+                  onPeek={onPeek}
+                />
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      </dialog>
     </div>
   );
 }

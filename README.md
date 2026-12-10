@@ -110,7 +110,7 @@ Open **Flow inspector** from the pane launcher or run `layout hello.flow`.
 Select **Receive events**, then follow the next steps. The two newest
 inspectors share the canvas, two older edges peek out, and deeper cards stay
 in history without taking space. Use **Back** or Escape to retrace the flow,
-or click a peek to return directly to that card;
+or click the labeled peek to return directly to that card;
 try writing a draft note before navigating deeper. **Expand result set**
 temporarily fills the stack host and returns to the same history.
 
@@ -124,14 +124,20 @@ pushing an ID already in the history returns to that entry.
 - Position 1 and Position 2 stay full-size if both fit. Peeks use leftover
   space (24 px and 6 px by default); `peek2={0}` disables the secondary edge.
   If both cards cannot fit, Position 1 fills the host and the others are
-  concealed. Pass `onPeek={popTo}` to make exposed peeks navigable by click or
-  keyboard; otherwise they're decorative. The canvas is inert while cards are open.
+  concealed. Pass `onPeek={popTo}` to make the labeled primary peek navigable
+  by click or keyboard. The thin secondary edge is decorative. The canvas is
+  inert while cards are open.
 - Configure `peek1`, `peek2`, `gap`, `edgeShadows`, `duration` (seconds), and
   `ease` (cubic Bézier). Motion follows the system's reduced-motion setting.
 - Policies resolve from `defaultPolicy` through matching `rules` in listed
   order (by neighboring parent/child ID) to an entry's explicit `policy`.
   Width is fixed, intrinsic to content, or flexible, optionally with min/max.
   The nearest pinned ancestor gets Position 2, subject to available space.
+- The active card's resolved `backdrop` defaults to `'none'`. Set `'dim'` to
+  shade the stack host or `'viewport-dim'` to shade the entire workspace viewport.
+  Both keep focus in the active card and dismiss on a shade click or Escape.
+  In Flow inspector, **Normalize records** dims the host; **Preview output**
+  dims the viewport.
 - Concealed bodies virtualize by default. A bounded `keepAliveLimit`
   (default two concealed entries) keeps the nearest opted-in bodies mounted.
   Stack scroll and values registered through `useProgressiveCardState` are

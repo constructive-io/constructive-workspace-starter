@@ -13,6 +13,7 @@ export type ProgressiveCardPolicy = {
   layout?: 'stack' | 'breakout';
   mount?: 'virtualize' | 'keep-alive';
   motion?: 'default' | 'none';
+  backdrop?: 'none' | 'dim' | 'viewport-dim';
 };
 
 export type ProgressiveCardRule = {

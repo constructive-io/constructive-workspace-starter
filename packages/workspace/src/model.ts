@@ -268,7 +268,11 @@ export function updateNode(
   if (!changed) return root;
   if (children.length === 0) return null;
   if (children.length === 1 && root.children.length > 1) {
-    const only = children[0]!;
+    const child = children[0]!;
+    const only =
+      root.type === 'tabs' && child.type === 'pane'
+        ? withoutPreview(child)
+        : child;
     // The survivor takes the place of the split, so it takes its size.
     return root.size ? { ...only, size: root.size } : stripSize(only);
   }

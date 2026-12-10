@@ -236,6 +236,21 @@ describe('the workspace store', () => {
     expect(findPane(store.getState(), 'note-2')?.preview).toBeUndefined();
   });
 
+  it('pins a preview when closing the last regular tab collapses its group', () => {
+    const store = createWorkspaceStore({
+      extensions: [demo],
+      layout: 'demo.one',
+    });
+    runLine(store, 'open demo.note --preview; close settings');
+    expect(store.getState().content).toMatchObject({
+      type: 'pane',
+      id: 'note',
+    });
+    expect(findPane(store.getState(), 'note')?.preview).toBeUndefined();
+    runLine(store, 'open demo.note --preview');
+    expect(ids(store)).toEqual(['note', 'note-2']);
+  });
+
   it('focuses visible neighbors in nested splits and preserves their shown tab', () => {
     const store = createWorkspaceStore({
       extensions: [demo],

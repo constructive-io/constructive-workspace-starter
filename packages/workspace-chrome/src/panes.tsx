@@ -703,7 +703,7 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
             <TabsTrigger
               key={pane.id}
               value={pane.id}
-              title={pane.id}
+              title={title}
               aria-label={title}
               onClick={() => {
                 if (pane.id === shown.id)

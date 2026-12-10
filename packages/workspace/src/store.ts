@@ -12,9 +12,18 @@ import type {
 } from './extension.ts';
 import type { JsonObject } from './json.ts';
 import type { KeyPress } from './keys.ts';
-import { emptyState, idsIn, withIds, type WorkspaceState } from './model.ts';
+import {
+  emptyState,
+  idsIn,
+  panesIn,
+  updatePane,
+  withIds,
+  withoutPreview,
+  type WorkspaceState,
+} from './model.ts';
 import { settle } from './process.ts';
 import { createRegistry, type Registry } from './registry.ts';
+import { restoreSavedState } from './saved-state.ts';
 import { workspaceExtension } from './workspace-extension.ts';
 
 export type ChangeOptions = {
@@ -71,7 +80,7 @@ export type WorkspaceOptions = {
   frame?: string;
   layout?: string;
   // A saved state to start from instead.
-  state?: WorkspaceState;
+  state?: unknown;
   // What commands reach outside the workspace with. See WorkspaceServices.
   services?: WorkspaceServices;
   // How many changes undo remembers.
@@ -102,7 +111,8 @@ export function createWorkspaceStore(
   const listeners = new Set<() => void>();
   const past: Snapshot[] = [];
   const future: Snapshot[] = [];
-  let state = settle(options.state ?? emptyState(), registry);
+  const saved = restoreSavedState(options.state, registry);
+  let state = settle(saved ?? emptyState(), registry);
   const services = options.services ?? ({} as WorkspaceServices);
   const never = new AbortController().signal;
 
@@ -125,8 +135,25 @@ export function createWorkspaceStore(
       };
     },
     update(change, { history = true } = {}) {
-      const changed = change(state);
+      let changed = change(state);
       if (changed === state) return;
+      if (changed.content !== state.content) {
+        const previews = new Map(
+          panesIn(state.content)
+            .filter((pane) => pane.preview)
+            .map((pane) => [pane.id, pane])
+        );
+        if (previews.size)
+          for (const pane of panesIn(changed.content)) {
+            const previous = previews.get(pane.id);
+            if (
+              pane.preview &&
+              previous?.kind === pane.kind &&
+              previous.context !== pane.context
+            )
+              changed = updatePane(changed, pane.id, withoutPreview);
+          }
+      }
       const next = settle(changed, registry);
       if (history) {
         past.push(snapshot(state));
@@ -178,7 +205,7 @@ export function createWorkspaceStore(
     canRedo: () => future.length > 0,
   };
 
-  if (!options.state) {
+  if (!saved) {
     const frame = options.frame && registry.frames.get(options.frame);
     const layout = options.layout && registry.layouts.get(options.layout);
     if (options.frame && !frame)

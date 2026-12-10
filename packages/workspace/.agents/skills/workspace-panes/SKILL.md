@@ -9,6 +9,8 @@ A pane is a React component registered under a name. Source: `packages/workspace
 
 ## Define one
 
+In a layout, set `closeable: false` on a pane to protect it from `workspace.close`. Use `size: fixed(pixels)` to reserve a fixed amount of space in its parent split.
+
 ```tsx
 // src/prices.tsx
 import type { PaneProps } from '@constructive-workspace/core';

@@ -63,6 +63,8 @@ pnpm build
 
 For changes to the UI, also run `pnpm dev` and review full-window browser screenshots in both themes. Check the default layout, command palette (Ctrl/⌘+K), tabs (`open hello.list --tab`), and terminal drawer (press Ctrl and the backtick key).
 
+Use `open hello.list --preview` to open a replaceable tab. Double-click its tab, run `pin`, or edit its pane context to keep it open. Use Ctrl/⌘+Alt+Arrow to focus another visible content pane. Use `move <pane> <destination-pane-or-group>` to move a pane into tabs, or `move <pane> -d column` to move it out below the remaining tabs (omit `-d column` to put it to their right).
+
 ## Related
 
 - [constructive-workspace-plugins](https://github.com/constructive-io/constructive-workspace-plugins): panes and plugins for this shell.

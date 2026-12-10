@@ -103,4 +103,4 @@ A pane's `Visual` is given `pane`, `focused` and `store` as props and usually ne
 
 ## Saving
 
-The state is JSON: save `store.getState()` without `overlay` and `transient`, and pass it back as `createWorkspaceStore({ extensions, state })`. A saved pane whose extension is no longer installed renders a notice in its place; it is not removed.
+The state is JSON: save `store.getState()` without `overlay` and `transient`, and pass it back as `createWorkspaceStore({ extensions, state })`. Missing state fields get defaults and derived fields are rebuilt. If the saved layout tree is invalid, the configured frame and layout are used instead. A saved pane whose extension is no longer installed renders a notice in its place; it is not removed.

@@ -24,7 +24,11 @@ const demo = defineExtension({
       title: 'Two',
       build: () =>
         tabs(
-          pane('demo.note', { id: 'first-note', title: 'First note' }),
+          pane('demo.note', {
+            id: 'first-note',
+            title: 'First note',
+            closeable: false,
+          }),
           pane('demo.note', { id: 'second-note', title: 'Second note' })
         ),
     },
@@ -78,6 +82,29 @@ describe('the chrome extension', () => {
     expect(out).toContain('role="tabpanel"');
     expect(out.match(/<i>note<\/i>/g)).toHaveLength(1);
     expect(out).not.toMatch(/>[^<]*(first-note|second-note)[^<]*</);
+  });
+
+  it('does not show a close button for a non-closeable tab', () => {
+    const store = make('chrome.default', 'demo.two');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      'Close First note'
+    );
+    store.run('workspace.focus', { id: 'second-note' });
+    expect(renderToStaticMarkup(<Workspace store={store} />)).toContain(
+      'Close Second note'
+    );
+  });
+
+  it('renders preview tab titles in italics until pinned', () => {
+    const store = make('chrome.default', 'demo.two');
+    store.run('workspace.open', { kind: 'demo.note', preview: true });
+    expect(renderToStaticMarkup(<Workspace store={store} />)).toContain(
+      '<span class="italic">Note</span>'
+    );
+    store.run('workspace.pin');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      '<span class="italic">Note</span>'
+    );
   });
 });
 

@@ -115,6 +115,7 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
 // Only the tab used last is drawn. The bar around it is registered.
 function Tabs({ tabs, store }: { tabs: TabsNode; store: WorkspaceStore }) {
   const shown = useWorkspace((state) => shownTab(state, tabs));
+  if (!shown) return null;
   const body = <Pane key={shown.id} pane={shown} store={store} />;
   const TabBar = store.registry.tabBar;
   if (!TabBar) return body;

@@ -44,6 +44,7 @@ import {
   complete,
   definePane,
   findPane,
+  isPaneCloseable,
   leaderOf,
   runLine,
   setTransient,
@@ -418,12 +419,15 @@ export function PaneFrame({
             className="size-3.5 shrink-0 text-muted-foreground"
           />
         )}
-        <h2 className="min-w-0 truncate text-sm font-medium" title={pane.id}>
+        <h2
+          className={`min-w-0 truncate text-sm font-medium${pane.preview ? ' italic' : ''}`}
+          title={pane.id}
+        >
           {pane.title ?? definition.title}
         </h2>
         <span className="flex-1" />
         <Marks id={pane.id} />
-        {!pane.locked && (
+        {isPaneCloseable(pane) && (
           <TooltipIconButton
             label={`Close ${pane.title ?? definition.title}`}
             side="bottom"
@@ -512,12 +516,17 @@ export function TabBar({ tabs, shown, store, children }: TabsProps) {
                 if (pane.id === shown.id)
                   store.run('workspace.focus', { id: pane.id });
               }}
+              onDoubleClick={() => {
+                if (pane.preview) store.run('workspace.pin', { id: pane.id });
+              }}
               className="h-7 min-h-7 gap-1.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
             >
               <span aria-hidden="true">
                 <Icon className="size-3.5" />
               </span>
-              <span>{title}</span>
+              <span className={pane.preview ? 'italic' : undefined}>
+                {title}
+              </span>
             </TabsTrigger>
           );
         })}

@@ -57,6 +57,38 @@ tiles, and a list built with the Blocks card slots.
 If your app doesn't already scan the chrome package, add its `src` directory
 to the Tailwind `@source` list.
 
+## Inspect a flow with Progressive Card Stack
+
+Open **Flow inspector** from the pane launcher or run `layout hello.flow`.
+Select **Receive events**, then follow the next steps. The two newest
+inspectors share the canvas, two older edges peek out, and deeper cards stay
+in history without taking space. Use **Back** or Escape to retrace the flow;
+try writing a draft note before navigating deeper. **Expand result set**
+temporarily fills the stack host and returns to the same history.
+
+Extensions can import `ProgressiveCardStack` from
+`@constructive-workspace/chrome/progressive-card-stack`. It's an inline,
+right-anchored surface, not a modal drawer. Pass ordered `entries` with unique,
+stable IDs, a canvas as children, and an `onBack` action. The optional
+`useProgressiveCardNavigation()` helper provides `push`, `pop` and `popTo`;
+pushing an ID already in the history returns to that entry.
+
+- Position 1 and Position 2 stay full-size if both fit. Peeks use leftover
+  space (24 px and 6 px by default); `peek2={0}` disables the secondary edge.
+  If both cards cannot fit, Position 1 fills the host and the others are
+  concealed. Peeks are decorative and the canvas is inert while cards are open.
+- Configure `peek1`, `peek2`, `gap`, `edgeShadows`, `duration` (seconds), and
+  `ease` (cubic Bézier). Motion follows the system's reduced-motion setting.
+- Policies resolve from `defaultPolicy` through matching `rules` in listed
+  order (by neighboring parent/child ID) to an entry's explicit `policy`.
+  Width is fixed, intrinsic to content, or flexible, optionally with min/max.
+  The nearest pinned ancestor gets Position 2, subject to available space.
+- Concealed bodies virtualize by default. A bounded `keepAliveLimit`
+  (default two concealed entries) keeps the nearest opted-in bodies mounted.
+  Stack scroll and values registered through `useProgressiveCardState` are
+  restored before exposure. Use stable keys and JSON values for drafts, or
+  manage durable data in the extension's own store.
+
 ## Open a workspace drawer
 
 Open the **Files** pane (or run `open hello.files`), click **Browse files**,

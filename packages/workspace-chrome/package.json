@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.tsx",
     "./pane-card": "./src/pane-card.tsx",
-    "./drawers": "./src/drawers.tsx"
+    "./drawers": "./src/drawers.tsx",
+    "./progressive-card-stack": "./src/progressive-card-stack.tsx"
   },
   "constructive": {
     "workspace": {

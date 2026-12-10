@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { List, PanelRight, Sparkles } from 'lucide-react';
+import { LayoutGrid, List, PanelRight, Sparkles } from 'lucide-react';
 
 import {
   API_VERSION,
@@ -60,6 +60,12 @@ export default defineExtension({
       description: 'Shows the pane it follows',
       targetable: false,
       Visual: lazy(() => import('./detail.tsx')),
+    }),
+    cards: definePane({
+      title: 'Cards',
+      icon: LayoutGrid,
+      description: 'See Blocks cards inside a workspace pane',
+      Visual: lazy(() => import('./cards.tsx')),
     }),
   },
   commands: {

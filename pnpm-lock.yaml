@@ -78,6 +78,9 @@ importers:
       '@constructive-io/ui':
         specifier: ^0.17.2
         version: 0.17.2(29f8e9d8eb36ca2a35008da08cec0830)
+      '@constructive-workspace/chrome':
+        specifier: workspace:^
+        version: link:../../packages/workspace-chrome
       '@constructive-workspace/core':
         specifier: workspace:^
         version: link:../../packages/workspace

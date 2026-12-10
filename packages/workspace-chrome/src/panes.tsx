@@ -340,7 +340,11 @@ function Palette({ store }: PaneProps) {
   };
 
   return (
-    <motion.div ref={setContainer} {...overlayMotion} className="fixed inset-0">
+    <motion.div
+      ref={setContainer}
+      {...overlayMotion}
+      className="fixed inset-0 z-[var(--z-layer-toast)]"
+    >
       {container && (
         <CommandDialog
           open

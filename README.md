@@ -38,6 +38,25 @@ The pane is now in the top bar, the empty state and the command line (`open pric
 { "constructive": { "workspace": { "extension": "./src/index.ts" } } }
 ```
 
+## Use Blocks cards in a pane
+
+Open `hello.cards` from the toolbar or command line to see a pane body, metric
+tiles, and a list built with the Blocks card slots.
+
+- Import `PaneCard` from `@constructive-workspace/chrome/pane-card`. Use the default
+  appearance for a card that **is** the pane body: the default frame already
+  provides the edge, background, title bar, padding, and vertical scrolling.
+- Use `appearance="inset"` for discrete cards **within** the body. It gives
+  each card a quiet outline and compact padding, without a second shadow.
+- Keep importing `CardHeader`, `CardContent`, and `CardFooter` from
+  `@constructive-io/ui/card`. The slots share the card's padding. Let ordinary
+  content scroll with the pane; wrap intrinsically wide content (such as a
+  table) in its own horizontal scroller. Use container queries when a layout
+  depends on pane width rather than browser width.
+
+If your app doesn't already scan the chrome package, add its `src` directory
+to the Tailwind `@source` list.
+
 ## What is here
 
 | Path                             | What                                                                                                                                                                                                                                                                |
@@ -45,7 +64,7 @@ The pane is now in the top bar, the empty state and the command line (`open pric
 | `packages/workspace`             | `@constructive-workspace/core`: the layout tree, the store, the typed extension contract (`defineExtension`, `definePane`, `defineCommand` with `arg.*`, `defineNode`), the command line (`runLine`, `complete`), and `<Workspace>` with React hooks under `/react` |
 | `packages/workspace-chrome`      | The default chrome as an extension. Replace any part of it, or leave it out                                                                                                                                                                                         |
 | `packages/vite-plugin-workspace` | Build-time discovery of extensions                                                                                                                                                                                                                                  |
-| `examples/hello-pane`            | One pane, one command, two layouts, one node type                                                                                                                                                                                                                   |
+| `examples/hello-pane`            | Example panes, commands, layouts, and a node type                                                                                                                                                                                                                   |
 | `examples/terminal-drawer`       | A terminal in a bottom drawer: a hidden frame pane, a key that toggles it, and keys that work only while it is in use                                                                                                                                               |
 | `apps/shell`                     | The app                                                                                                                                                                                                                                                             |
 

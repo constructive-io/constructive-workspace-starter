@@ -126,7 +126,7 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       const boundary = event.shiftKey ? first : last;
       const focused = panel.ownerDocument.activeElement;
       if (!(focused instanceof HTMLElement) || !panel.contains(focused)) return;
-      if (focused !== boundary && stops.includes(focused)) return;
+      if (focused !== boundary && focused !== panel) return;
 
       event.preventDefault();
       (event.shiftKey ? last : first)?.focus();

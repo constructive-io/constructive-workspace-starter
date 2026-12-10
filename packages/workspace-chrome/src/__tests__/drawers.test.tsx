@@ -123,6 +123,14 @@ it('replaces only the front drawer, loops its tab stops, and restores focus on d
     expect(tab(true)).toBe(false);
     expect(document.activeElement).toBe(replace);
 
+    const scrollArea = dialog()!.querySelector<HTMLElement>(
+      '[data-slot="stack-card-content"]'
+    )!;
+    scrollArea.tabIndex = -1;
+    scrollArea.focus();
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(scrollArea);
+
     await act(() => button('Replace first').click());
     expect(dialog()?.getAttribute('aria-label')).toBe('Second file');
 

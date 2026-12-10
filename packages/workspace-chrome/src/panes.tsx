@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { motion, useIsPresent } from 'motion/react';
 import {
   Command as CommandIcon,
@@ -288,9 +288,29 @@ function CommandLine({ store }: PaneProps) {
   );
 }
 
+function PaletteDraftHandoff({
+  draft,
+  store,
+}: {
+  draft: RefObject<string | null>;
+  store: WorkspaceStore;
+}) {
+  useEffect(
+    () => () => {
+      const line = draft.current;
+      if (line === null) return;
+      // The dialog restores its previous focus on a timer when it unmounts.
+      setTimeout(() => setTransient(store, 'chrome', { draft: line }));
+    },
+    [draft, store]
+  );
+  return null;
+}
+
 function Palette({ store }: PaneProps) {
   const [query, setQuery] = useState('');
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const draft = useRef<string | null>(null);
   const present = useIsPresent();
   const overlayMotion = usePresenceMotion('fade');
 
@@ -309,14 +329,14 @@ function Palette({ store }: PaneProps) {
   const choose = (id: string) => {
     if (!present) return;
     const command = store.registry.commands.get(id)!;
-    close();
     const shape: ArgShape = command.args ?? {};
     const needs = Object.values(shape).some(
       (arg) => arg.spec.presence === 'required'
     );
     // A command that needs arguments is finished on the command line.
-    if (needs) setTransient(store, 'chrome', { draft: `${id} ` });
-    else attempt(store, () => store.run(id));
+    if (needs) draft.current = `${id} `;
+    close();
+    if (!needs) attempt(store, () => store.run(id));
   };
 
   return (
@@ -333,6 +353,7 @@ function Palette({ store }: PaneProps) {
           shouldFilter={false}
           className="overflow-hidden data-[state=open]:animate-none data-[state=closed]:animate-none"
         >
+          <PaletteDraftHandoff draft={draft} store={store} />
           <CommandInput
             aria-label="Find a command"
             placeholder="Find a command…"

@@ -111,3 +111,56 @@ it('animates a new pane inside a split mounted after startup', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('hands a required-argument command to the command line after the palette closes', async () => {
+  const store = createWorkspaceStore({
+    extensions: [chrome],
+    frame: 'chrome.default',
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  const originalScroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = () => {};
+  try {
+    await act(() => root.render(<Workspace store={store} />));
+    const trigger = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Commands"]'
+    )!;
+    await act(() => {
+      trigger.focus();
+      trigger.click();
+    });
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const open = [
+      ...dialog.querySelectorAll<HTMLElement>('[role="option"]'),
+    ].find((option) => option.textContent?.includes('workspace.open'))!;
+    await act(() => open.click());
+
+    const commandLine = host.querySelector<HTMLInputElement>(
+      '[aria-label="Command line"]'
+    )!;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(commandLine.value).toBe('workspace.open ');
+    expect(document.activeElement).toBe(commandLine);
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    HTMLElement.prototype.scrollIntoView = originalScroll;
+    vi.unstubAllGlobals();
+  }
+});

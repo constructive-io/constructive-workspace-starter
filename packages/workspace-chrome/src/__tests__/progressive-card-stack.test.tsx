@@ -179,8 +179,14 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
       expect(note().value).toBe('Check schema');
       expect(note()).toBe(document.activeElement);
     }
+    const canvasHitTarget = inspect.closest('[inert]')!.parentElement!;
+    await act(() => {
+      note().blur();
+      canvasHitTarget.click();
+    });
+    expect(canvasHitTarget).toBe(document.activeElement);
     await act(() =>
-      active().dispatchEvent(
+      document.activeElement!.dispatchEvent(
         new KeyboardEvent('keydown', {
           key: 'Escape',
           bubbles: true,

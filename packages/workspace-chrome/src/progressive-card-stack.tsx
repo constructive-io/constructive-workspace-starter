@@ -322,7 +322,12 @@ export function ProgressiveCardStack({
   return (
     <div
       ref={host}
+      tabIndex={-1}
       className={`relative isolate h-full min-h-0 overflow-hidden ${className ?? ''}`}
+      onClick={(event) => {
+        if (top && event.target === event.currentTarget)
+          event.currentTarget.focus({ preventScroll: true });
+      }}
       onKeyDown={(event) => {
         if (
           top &&

@@ -45,7 +45,7 @@ export default function Terminal({ focused, store }: PaneProps) {
   const end = useRef<HTMLSpanElement>(null);
   // The pane in use takes the keyboard: opening the drawer focuses it.
   useEffect(() => {
-    if (focused) input.current?.focus();
+    if (focused) input.current?.focus({ preventScroll: true });
   }, [focused]);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'nearest' });

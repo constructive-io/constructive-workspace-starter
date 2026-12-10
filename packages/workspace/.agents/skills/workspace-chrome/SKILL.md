@@ -73,13 +73,15 @@ frames: {
       column(
         pane('chrome.topbar', { size: fixed(40), locked: true }),
         content(),
-        pane('terminal.console', { id: 'terminal', size: fixed(220), locked: true, hidden: true }),
+        pane('terminal.console', { id: 'terminal', frame: 'drawer', size: fixed(220), locked: true, hidden: true }),
         pane('chrome.commandline', { size: fixed(34), locked: true })
       ),
   },
 },
 keys: [{ key: 'ctrl+`', command: 'workspace.toggle', args: { id: 'terminal' } }],
 ```
+
+The default chrome's `drawer` frame animates a fixed-height pane in a column without unmounting its contents. Use `frame: 'drawer'` on the pane in the layout to opt in.
 
 Do not add markup to `<Workspace>` or special-case a pane kind in the core. If chrome needs something the tree cannot express, extend the model for every pane.
 

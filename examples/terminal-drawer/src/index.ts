@@ -59,6 +59,7 @@ export default defineExtension({
           content(),
           pane('terminal.console', {
             id: DRAWER,
+            frame: 'drawer',
             size: fixed(220),
             locked: true,
             hidden: true,

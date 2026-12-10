@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type ErrorInfo,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from 'react';
 
@@ -15,7 +16,13 @@ import {
   normalizeKey,
   type LayoutBounds,
 } from '../keys.ts';
-import type { LayoutNode, PaneNode, Size, TabsNode } from '../model.ts';
+import type {
+  Direction,
+  LayoutNode,
+  PaneNode,
+  Size,
+  TabsNode,
+} from '../model.ts';
 import { shownTab } from '../process.ts';
 import type { WorkspaceStore } from '../store.ts';
 import { useFocused, useWorkspace, WorkspaceProvider } from './context.tsx';
@@ -61,12 +68,21 @@ function Frame({ store }: { store: WorkspaceStore }) {
 
 function Overlay({ store }: { store: WorkspaceStore }) {
   const overlay = useWorkspace((state) => state.overlay);
-  if (!overlay.length) return null;
+  const Presence = store.registry.motion?.Presence;
+  const panes = overlay.map((pane) => (
+    <Pane key={pane.id} pane={pane} store={store} />
+  ));
+  if (!Presence && !overlay.length) return null;
   return (
-    <div data-workspace-overlay="" style={{ position: 'absolute', inset: 0 }}>
-      {overlay.map((pane) => (
-        <Pane key={pane.id} pane={pane} store={store} />
-      ))}
+    <div
+      data-workspace-overlay=""
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: overlay.length ? undefined : 'none',
+      }}
+    >
+      {Presence ? <Presence layer="overlay">{panes}</Presence> : panes}
     </div>
   );
 }
@@ -77,47 +93,60 @@ function sizeStyle(size: Size | undefined): CSSProperties {
   return { flex: `${size?.flex ?? 1} 1 0`, minWidth: 0, minHeight: 0 };
 }
 
-function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
+function Node({
+  node,
+  store,
+  direction,
+  ref,
+}: {
+  node: LayoutNode;
+  store: WorkspaceStore;
+  direction?: Direction;
+  ref?: Ref<HTMLDivElement>;
+}) {
   // A hidden node stays mounted, so what it shows is there when it is back.
   const style: CSSProperties = {
     display: node.hidden ? 'none' : 'flex',
     ...sizeStyle(node.size),
   };
-  const hidden = node.hidden ? '' : undefined;
-  if (node.type === 'split')
-    return (
-      <div
-        data-workspace-hidden={hidden}
-        data-workspace-split={node.direction}
-        style={{ ...style, flexDirection: node.direction }}
-      >
-        {node.children.map((child) => (
-          <Node key={child.id} node={child} store={store} />
-        ))}
-      </div>
-    );
-  if (node.type === 'tabs')
-    return (
-      <div
-        data-workspace-hidden={hidden}
-        data-workspace-tabs={node.id}
-        style={{ ...style, flexDirection: 'column' }}
-      >
-        <Tabs tabs={node} store={store} />
-      </div>
-    );
-  return (
-    <div
-      data-workspace-hidden={hidden}
-      data-workspace-node={node.id}
-      style={{ ...style, flexDirection: 'column' }}
-    >
-      {node.type === 'content' ? (
-        <Content store={store} />
-      ) : (
-        <Pane pane={node} store={store} />
-      )}
-    </div>
+  const { NodeFrame, Presence } = store.registry.motion ?? {};
+  const attrs = {
+    'data-workspace-hidden': node.hidden ? '' : undefined,
+    'data-workspace-split': node.type === 'split' ? node.direction : undefined,
+    'data-workspace-tabs': node.type === 'tabs' ? node.id : undefined,
+    'data-workspace-node':
+      node.type === 'pane' || node.type === 'content' ? node.id : undefined,
+    style: {
+      ...style,
+      flexDirection:
+        node.type === 'split' ? node.direction : ('column' as const),
+    },
+    ref,
+  };
+  let body: ReactNode;
+  if (node.type === 'split') {
+    const children = node.children.map((child) => (
+      <Node
+        key={child.id}
+        node={child}
+        store={store}
+        direction={node.direction}
+      />
+    ));
+    body = Presence ? <Presence layer="layout">{children}</Presence> : children;
+  } else if (node.type === 'tabs') {
+    body = <Tabs tabs={node} store={store} />;
+  } else if (node.type === 'content') {
+    body = <Content store={store} />;
+  } else {
+    body = <Pane pane={node} store={store} />;
+  }
+  return NodeFrame ? (
+    <NodeFrame {...attrs} node={node} direction={direction}>
+      {body}
+    </NodeFrame>
+  ) : (
+    <div {...attrs}>{body}</div>
   );
 }
 
@@ -137,11 +166,18 @@ function Tabs({ tabs, store }: { tabs: TabsNode; store: WorkspaceStore }) {
 
 function Content({ store }: { store: WorkspaceStore }) {
   const content = useWorkspace((state) => state.content);
-  if (content) return <Node node={content} store={store} />;
+  const Presence = store.registry.motion?.Presence;
   const empty = store.registry.empty;
-  if (!empty) return null;
-  return (
+  const body = content ? (
+    <Node
+      key={Presence ? `content:${content.id}` : undefined}
+      node={content}
+      store={store}
+      direction="column"
+    />
+  ) : empty ? (
     <Pane
+      key="empty"
       pane={{
         type: 'pane',
         id: 'empty',
@@ -151,7 +187,8 @@ function Content({ store }: { store: WorkspaceStore }) {
       }}
       store={store}
     />
-  );
+  ) : null;
+  return Presence ? <Presence layer="layout">{body}</Presence> : body;
 }
 
 function Pane({ pane, store }: { pane: PaneNode; store: WorkspaceStore }) {
@@ -256,6 +293,7 @@ function Keys({
           for (const node of root.querySelectorAll<HTMLElement>(
             '[data-workspace-node], [data-workspace-tabs]'
           )) {
+            if (node.closest('[inert]')) continue;
             const id = node.dataset.workspaceNode ?? node.dataset.workspaceTabs;
             if (id && node.closest('[data-workspace]') === root)
               nodes.set(id, node);

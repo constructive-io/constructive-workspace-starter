@@ -1,9 +1,10 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
 
 import type { ArgShape, ArgsOf, CommandInput } from './args.ts';
 import type { JsonObject } from './json.ts';
 import type {
   LayoutDraft,
+  LayoutNode,
   PaneDraft,
   PaneNode,
   SplitDraft,
@@ -69,6 +70,23 @@ export type TabsProps = {
   shown: PaneNode;
   store: WorkspaceStore;
   children: ReactNode;
+};
+
+export type LayoutNodeFrameProps = Pick<
+  ComponentPropsWithRef<'div'>,
+  'children' | 'ref' | 'style'
+> & {
+  node: LayoutNode;
+  direction?: 'row' | 'column';
+  [attribute: `data-workspace-${string}`]: string | undefined;
+};
+
+export type WorkspaceMotion = {
+  Presence: ComponentType<{
+    children: ReactNode;
+    layer: 'layout' | 'overlay';
+  }>;
+  NodeFrame: ComponentType<LayoutNodeFrameProps>;
 };
 
 // --- commands ----------------------------------------------------------------
@@ -216,6 +234,8 @@ export type WorkspaceExtension = {
   // What is drawn around a group of tabs. The last extension to give one
   // wins; with none, a group shows its tab and no bar.
   tabBar?: ComponentType<TabsProps>;
+  // Optional rendering hooks for layout and overlay presence; core owns the tree.
+  motion?: WorkspaceMotion;
   keys?: readonly KeyBinding[];
   // The pane kind shown where the content is when no pane is open.
   empty?: string;

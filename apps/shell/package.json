@@ -4,6 +4,11 @@
   "private": true,
   "description": "The app: a page that mounts one workspace with every extension it depends on.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-starter",
+    "directory": "apps/shell"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

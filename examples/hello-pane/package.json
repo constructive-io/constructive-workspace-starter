@@ -4,6 +4,11 @@
   "private": true,
   "description": "An example extension: one pane, one command, one layout and one node type. Copy it to start your own.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-starter",
+    "directory": "examples/hello-pane"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

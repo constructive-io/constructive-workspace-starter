@@ -19,5 +19,5 @@ Before changing anything, read `packages/workspace/AGENTS.md` and the skill it p
   `DrawerSpec<Props>` from `@constructive-workspace/chrome/drawers`. See the
   [typed drawer example](README.md#open-a-workspace-drawer); a hidden frame pane
   such as the terminal drawer is a different pattern.
-- This is V2. Do not copy APIs or names from `constructive-desktop` or `constructive-desktop-plugins`.
+- Use the APIs and names documented in this repo's workspace skills.
 - Permissive licenses only (MIT, BSD, Apache-2.0, ISC) for any dependency.

@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import {
   FolderOpen,
+  GitFork,
   LayoutGrid,
   List,
   PanelRight,
@@ -79,6 +80,13 @@ export default defineExtension({
       description: 'Browse sample files in stacked drawers',
       Visual: lazy(() => import('./files.tsx')),
     }),
+    flow: definePane({
+      title: 'Flow inspector',
+      icon: GitFork,
+      description:
+        'Follow a data flow through a progressive stack of inspectors',
+      Visual: lazy(() => import('./flow.tsx')),
+    }),
   },
   commands: {
     // Registered as `hello.greet`.
@@ -131,6 +139,10 @@ export default defineExtension({
     }),
   },
   layouts: {
+    flow: {
+      title: 'Flow inspector',
+      build: () => pane('hello.flow'),
+    },
     // Registered as `hello.welcome`.
     welcome: {
       title: 'Welcome',

@@ -444,6 +444,7 @@ export function ProgressiveCardStack({
         className={`m-0 h-full w-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent ${viewportDim ? 'fixed inset-0' : 'relative inset-auto rounded-[inherit]'}`}
         onCancel={(event) => event.preventDefault()}
         onKeyDown={(event) => {
+          if (modal) event.stopPropagation();
           if (
             modal &&
             event.key === 'Tab' &&

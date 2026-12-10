@@ -233,10 +233,21 @@ it('uses the active card backdrop policy, makes the surfaces behind it inert, an
     .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
     .mockReturnValue(1000);
   const onBack = vi.fn();
+  const onWorkspaceKey = vi.fn();
+  const onCardKey = vi.fn();
+  const pressShortcut = (element: HTMLElement) =>
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'k',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
   const top = {
     id: 'editor',
     title: 'Editor',
-    content: <button>Save</button>,
+    content: <button onKeyDown={onCardKey}>Save</button>,
     rules: [
       { when: { parent: 'inspector' }, policy: { backdrop: 'dim' as const } },
     ],
@@ -258,6 +269,7 @@ it('uses the active card backdrop policy, makes the surfaces behind it inert, an
         <button>Canvas</button>
       </ProgressiveCardStack>
     );
+  window.addEventListener('keydown', onWorkspaceKey);
   try {
     await act(() => render());
     const dialog = host.querySelector(
@@ -265,6 +277,14 @@ it('uses the active card backdrop policy, makes the surfaces behind it inert, an
     ) as HTMLElement;
     expect(dialog.dataset.cardId).toBe('editor');
     expect(dialog).toBe(document.activeElement);
+    const save = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Save'
+    )!;
+    await act(() => {
+      expect(pressShortcut(save)).toBe(true);
+    });
+    expect(onCardKey).toHaveBeenCalledTimes(1);
+    expect(onWorkspaceKey).not.toHaveBeenCalled();
     const configure = [...host.querySelectorAll('button')].find(
       (button) => button.textContent === 'Configure'
     )!;
@@ -288,6 +308,10 @@ it('uses the active card backdrop policy, makes the surfaces behind it inert, an
     await act(() => render({ backdrop: 'none' }));
     expect(host.querySelector('[aria-modal="true"]')).toBeNull();
     expect(configure.closest('[inert]')).toBeNull();
+    await act(() => {
+      pressShortcut(save);
+    });
+    expect(onWorkspaceKey).toHaveBeenCalledTimes(1);
     expect(
       resolveProgressiveLayout(
         [{ ...top, rules: [] }],
@@ -299,6 +323,7 @@ it('uses the active card backdrop policy, makes the surfaces behind it inert, an
       ).policies.get('editor')?.backdrop
     ).toBe('viewport-dim');
   } finally {
+    window.removeEventListener('keydown', onWorkspaceKey);
     await act(() => root.unmount());
     width.mockRestore();
     vi.unstubAllGlobals();

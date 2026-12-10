@@ -324,7 +324,13 @@ export function ProgressiveCardStack({
       ref={host}
       className={`relative isolate h-full min-h-0 overflow-hidden ${className ?? ''}`}
       onKeyDown={(event) => {
-        if (top && event.key === 'Escape' && !event.defaultPrevented) {
+        if (
+          top &&
+          event.key === 'Escape' &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
+          event.nativeEvent.keyCode !== 229
+        ) {
           event.preventDefault();
           onBack();
         }

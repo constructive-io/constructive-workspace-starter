@@ -164,6 +164,21 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     expect(note().value).toBe('Check schema');
     expect(scrollArea().scrollTop).toBe(71);
     expect(active()).toBe(document.activeElement);
+    for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+      await act(() => {
+        note().focus();
+        note().dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+            ...composition,
+          })
+        );
+      });
+      expect(note().value).toBe('Check schema');
+      expect(note()).toBe(document.activeElement);
+    }
     await act(() =>
       active().dispatchEvent(
         new KeyboardEvent('keydown', {

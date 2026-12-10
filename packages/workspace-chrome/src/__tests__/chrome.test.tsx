@@ -92,6 +92,19 @@ describe('the chrome extension', () => {
     expect(sidebar()).toBeUndefined();
   });
 
+  it('explains when the sidebar is unavailable without consuming the shortcut', async () => {
+    const store = make('chrome.bare');
+    expect(dispatchKey(store, 'mod+\\')).toMatchObject({
+      handled: false,
+      defaultPrevented: false,
+    });
+
+    expect(await submit(store, 'chrome.toggleSidebar')).toBe(false);
+    expect(store.getState().transient.chrome?.error).toBe(
+      'This frame has no visible sidebar.'
+    );
+  });
+
   it.each([
     ['missing', undefined],
     [

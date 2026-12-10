@@ -32,7 +32,10 @@ export default defineExtension({
       history: false,
       run(store, _args, { key }) {
         const { frame, transient } = store.getState();
-        if (!hasSidebar(frame)) return key?.pass();
+        if (!hasSidebar(frame)) {
+          if (key) return key.pass();
+          throw new Error('This frame has no visible sidebar.');
+        }
         setTransient(store, 'chrome', {
           ...transient.chrome,
           sidebarCollapsed: transient.chrome?.sidebarCollapsed !== true,

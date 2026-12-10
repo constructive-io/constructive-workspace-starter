@@ -94,13 +94,20 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
     .mockReturnValue(1100);
 
-  function Demo({ interactivePeeks = false }: { interactivePeeks?: boolean }) {
+  function Demo({
+    interactivePeeks = false,
+    modal = false,
+  }: {
+    interactivePeeks?: boolean;
+    modal?: boolean;
+  }) {
     const { entries, push, pop, popTo } = useProgressiveCardNavigation();
-    const open = (index: number) =>
+    const open = (index: number, opener?: HTMLElement) =>
       push({
         id: `step-${index}`,
         title: `Step ${index}`,
-        policy: { motion: 'none' },
+        opener,
+        policy: { motion: 'none', backdrop: modal ? 'dim' : 'none' },
         content: (
           <>
             {index === 1 && <Draft />}
@@ -115,6 +122,11 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
         onPeek={interactivePeeks ? popTo : undefined}
       >
         <button onClick={() => open(1)}>Inspect</button>
+        {modal && (
+          <button onClick={(event) => open(1, event.currentTarget)}>
+            Inspect another
+          </button>
+        )}
       </ProgressiveCardStack>
     );
   }
@@ -201,22 +213,155 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     expect(active()).toBeNull();
     expect(inspect).toBe(document.activeElement);
 
+    await act(() => root.render(<Demo modal />));
+    await act(() => inspect.click());
+    expect(active().getAttribute('aria-modal')).toBe('true');
+    const shade = host.querySelector<HTMLElement>(
+      '[data-slot="progressive-backdrop"]'
+    )!;
+    await act(() => shade.click());
+    expect(active()).toBeNull();
+    expect(inspect).toBe(document.activeElement);
+
+    await act(async () => {
+      await vi.waitFor(() => expect(shade.isConnected).toBe(false));
+    });
+    const another = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Inspect another'
+    )!;
+    await act(() => another.click());
+    const reopenedShade = host.querySelector<HTMLElement>(
+      '[data-slot="progressive-backdrop"]'
+    )!;
+    await act(() => reopenedShade.click());
+    expect(active()).toBeNull();
+    expect(another).toBe(document.activeElement);
+
     await act(() => root.render(<Demo interactivePeeks />));
     await act(() => inspect.click());
     for (let index = 2; index <= 4; index++) await act(() => next().click());
-    const secondPeek = host.querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to Step 1"]'
+    expect(
+      host.querySelector('button[aria-label="Back to Step 1"]')
+    ).toBeNull();
+    const primaryPeek = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Back to Step 2"]'
     )!;
-    expect(secondPeek.closest('[inert]')).toBeNull();
-    expect(secondPeek.tabIndex).toBe(0);
-    secondPeek.focus();
-    expect(secondPeek).toBe(document.activeElement);
-    await act(() => secondPeek.click());
-    expect(active().dataset.cardId).toBe('step-1');
+    expect(primaryPeek.closest('[inert]')).toBeNull();
+    expect(primaryPeek.tabIndex).toBe(0);
+    primaryPeek.focus();
+    expect(primaryPeek).toBe(document.activeElement);
+    await act(() => primaryPeek.click());
+    expect(active().dataset.cardId).toBe('step-2');
     expect(active()).toBe(document.activeElement);
   } finally {
     await act(() => root.unmount());
     clientWidth.mockRestore();
+    vi.unstubAllGlobals();
+    host.remove();
+  }
+});
+
+it('uses the active card backdrop policy, makes the surfaces behind it inert, and dismisses from the shade or Escape', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const width = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(1000);
+  const onBack = vi.fn();
+  const onWorkspaceKey = vi.fn();
+  const onCardKey = vi.fn();
+  const pressShortcut = (element: HTMLElement) =>
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'k',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  const top = {
+    id: 'editor',
+    title: 'Editor',
+    content: <button onKeyDown={onCardKey}>Save</button>,
+    rules: [
+      { when: { parent: 'inspector' }, policy: { backdrop: 'dim' as const } },
+    ],
+  };
+  const render = (policy?: { backdrop: 'none' }) =>
+    root.render(
+      <ProgressiveCardStack
+        defaultPolicy={{ backdrop: 'none', motion: 'none' }}
+        entries={[
+          {
+            id: 'inspector',
+            title: 'Inspector',
+            content: <button>Configure</button>,
+          },
+          { ...top, policy },
+        ]}
+        onBack={onBack}
+      >
+        <button>Canvas</button>
+      </ProgressiveCardStack>
+    );
+  window.addEventListener('keydown', onWorkspaceKey);
+  try {
+    await act(() => render());
+    const dialog = host.querySelector(
+      '[role="dialog"][aria-modal="true"]'
+    ) as HTMLElement;
+    expect(dialog.dataset.cardId).toBe('editor');
+    expect(dialog).toBe(document.activeElement);
+    const save = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Save'
+    )!;
+    await act(() => {
+      expect(pressShortcut(save)).toBe(true);
+    });
+    expect(onCardKey).toHaveBeenCalledTimes(1);
+    expect(onWorkspaceKey).not.toHaveBeenCalled();
+    const configure = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Configure'
+    )!;
+    expect(configure.closest('[inert]')).not.toBeNull();
+    configure.focus();
+    expect(dialog).toBe(document.activeElement);
+    const shade = host.querySelector<HTMLElement>(
+      '[data-slot="progressive-backdrop"]'
+    )!;
+    await act(() => shade.click());
+    await act(() =>
+      dialog.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    );
+    expect(onBack).toHaveBeenCalledTimes(2);
+    await act(() => render({ backdrop: 'none' }));
+    expect(host.querySelector('[aria-modal="true"]')).toBeNull();
+    expect(configure.closest('[inert]')).toBeNull();
+    await act(() => {
+      pressShortcut(save);
+    });
+    expect(onWorkspaceKey).toHaveBeenCalledTimes(1);
+    expect(
+      resolveProgressiveLayout(
+        [{ ...top, rules: [] }],
+        1000,
+        {
+          defaultPolicy: { backdrop: 'viewport-dim' },
+        },
+        new Map()
+      ).policies.get('editor')?.backdrop
+    ).toBe('viewport-dim');
+  } finally {
+    window.removeEventListener('keydown', onWorkspaceKey);
+    await act(() => root.unmount());
+    width.mockRestore();
     vi.unstubAllGlobals();
     host.remove();
   }

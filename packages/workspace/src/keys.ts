@@ -42,6 +42,14 @@ export type KeyStop = {
   readonly region?: KeyRegion;
 };
 
+export type LayoutBounds = readonly [
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+];
+type LayoutBoundsOf = (id: string) => LayoutBounds | undefined;
+
 // What a command run by a key is given as `context.key`. All three are
 // called before the command returns or first awaits; later they do nothing.
 export type KeyPress = {
@@ -50,6 +58,7 @@ export type KeyPress = {
   // The level whose binding is running.
   readonly level: KeyLevel;
   readonly path: readonly KeyStop[];
+  readonly layoutBounds?: LayoutBoundsOf;
   // "This key was not for me": the binding counts as not there, and the key
   // goes on to the next binding and level.
   pass(): void;
@@ -88,6 +97,7 @@ export type KeyOptions = {
   typing?: boolean;
   // Whether `mod` is Cmd (macOS) or Ctrl.
   mac?: boolean;
+  layoutBounds?: LayoutBoundsOf;
 };
 
 const MODIFIERS = ['mod', 'ctrl', 'meta', 'alt', 'shift'] as const;
@@ -251,6 +261,7 @@ export function dispatchKey(
       key: normalizeKey(key, options.mac),
       level: stop.level,
       path,
+      ...(options.layoutBounds ? { layoutBounds: options.layoutBounds } : {}),
       pass() {
         if (open) passed = true;
       },

@@ -34,8 +34,10 @@ export type PaneNode<Context extends JsonObject = JsonObject> = NodeBase & {
   // The registered frame drawn around the pane, or 'none' for no frame.
   // Left out, the pane definition's own frame is used.
   readonly frame?: string;
-  // A locked pane is not closed by `pane.close`.
+  // A locked pane is not closed by `workspace.close`.
   readonly locked?: boolean;
+  readonly closeable?: boolean;
+  readonly preview?: boolean;
   // Set, the pane has no process of its own: it shows another pane's.
   // See process.ts.
   readonly follow?: Follow;
@@ -122,6 +124,7 @@ export type PaneOptions<Context extends JsonObject = JsonObject> = {
   size?: Size;
   frame?: string;
   locked?: boolean;
+  closeable?: boolean;
   hidden?: boolean;
   follow?: Follow;
   targetable?: boolean;
@@ -193,6 +196,9 @@ export const findPane = (
   id: string
 ): PaneNode | undefined => allPanes(state).find((p) => p.id === id);
 
+export const isPaneCloseable = (pane: PaneNode): boolean =>
+  !pane.locked && pane.closeable !== false;
+
 export const idsIn = (state: WorkspaceState): Set<string> =>
   new Set(
     [...walk(state.frame), ...walk(state.content), ...state.overlay].map(
@@ -261,8 +267,12 @@ export function updateNode(
   }
   if (!changed) return root;
   if (children.length === 0) return null;
-  if (children.length === 1) {
-    const only = children[0]!;
+  if (children.length === 1 && root.children.length > 1) {
+    const child = children[0]!;
+    const only =
+      root.type === 'tabs' && child.type === 'pane'
+        ? withoutPreview(child)
+        : child;
     // The survivor takes the place of the split, so it takes its size.
     return root.size ? { ...only, size: root.size } : stripSize(only);
   }
@@ -273,6 +283,19 @@ export function updateNode(
     return { ...root, children: children as PaneNode[] };
   }
   return { ...root, children };
+}
+
+export function withoutEmptyBranches<T extends LayoutNode>(root: T): T | null {
+  if (root.type !== 'split' && root.type !== 'tabs') return root;
+  const children = root.children.flatMap((child) => {
+    const next = withoutEmptyBranches(child);
+    return next ? [next] : [];
+  });
+  if (children.length === 0) return null;
+  return children.length === root.children.length &&
+    children.every((child, index) => child === root.children[index])
+    ? root
+    : { ...root, children };
 }
 
 function stripSize<T extends LayoutNode>(node: T): T {
@@ -347,14 +370,20 @@ export function insertTab(
   const visit = (node: LayoutNode): LayoutNode => {
     if (node.type === 'tabs') {
       const at = node.children.findIndex((child) => child.id === anchor);
-      if (at < 0) return node;
+      if (at < 0 && node.id !== anchor) return node;
       const children = [...node.children];
-      children.splice(at + 1, 0, added);
+      const preview = added.preview
+        ? children.findIndex((child) => child.preview && isPaneCloseable(child))
+        : -1;
+      if (preview >= 0) children.splice(preview, 1, added);
+      else children.splice(at < 0 ? children.length : at + 1, 0, added);
       return { ...node, children };
     }
     if (node.type === 'split')
       return { ...node, children: node.children.map(visit) };
     if (node.type !== 'pane' || node.id !== anchor) return node;
+    if (added.preview && node.preview && isPaneCloseable(node))
+      return node.size ? { ...added, size: node.size } : added;
     const group = withIds({ type: 'tabs', children: [] }, taken);
     return {
       ...group,
@@ -363,6 +392,12 @@ export function insertTab(
     };
   };
   return visit(root) as ContentRoot;
+}
+
+export function withoutPreview<T extends PaneNode>(node: T): T {
+  if (!node.preview) return node;
+  const { preview: _, ...rest } = node;
+  return rest as T;
 }
 
 // Changes one pane of the content, wherever it is. The state it was given

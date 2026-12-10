@@ -2,12 +2,19 @@ import {
   Component,
   Suspense,
   useEffect,
+  useRef,
   type CSSProperties,
   type ErrorInfo,
   type ReactNode,
+  type RefObject,
 } from 'react';
 
-import { dispatchKey, keyOf, normalizeKey } from '../keys.ts';
+import {
+  dispatchKey,
+  keyOf,
+  normalizeKey,
+  type LayoutBounds,
+} from '../keys.ts';
 import type { LayoutNode, PaneNode, Size, TabsNode } from '../model.ts';
 import { shownTab } from '../process.ts';
 import type { WorkspaceStore } from '../store.ts';
@@ -25,10 +32,12 @@ export function Workspace({
   className?: string;
   style?: CSSProperties;
 }) {
+  const workspace = useRef<HTMLDivElement>(null);
   return (
     <WorkspaceProvider store={store}>
-      <Keys store={store} />
+      <Keys store={store} workspace={workspace} />
       <div
+        ref={workspace}
         className={className}
         data-workspace=""
         style={{
@@ -115,6 +124,7 @@ function Node({ node, store }: { node: LayoutNode; store: WorkspaceStore }) {
 // Only the tab used last is drawn. The bar around it is registered.
 function Tabs({ tabs, store }: { tabs: TabsNode; store: WorkspaceStore }) {
   const shown = useWorkspace((state) => shownTab(state, tabs));
+  if (!shown) return null;
   const body = <Pane key={shown.id} pane={shown} store={store} />;
   const TabBar = store.registry.tabBar;
   if (!TabBar) return body;
@@ -221,7 +231,13 @@ export function matchesKey(
 
 // The only DOM in the hotkey model: a key press becomes a key string and
 // is sent along the path (see keys.ts).
-function Keys({ store }: { store: WorkspaceStore }) {
+function Keys({
+  store,
+  workspace,
+}: {
+  store: WorkspaceStore;
+  workspace: RefObject<HTMLDivElement | null>;
+}) {
   useEffect(() => {
     const mac = /mac/i.test(navigator.platform);
     const onKey = (event: KeyboardEvent) => {
@@ -231,13 +247,35 @@ function Keys({ store }: { store: WorkspaceStore }) {
         event.target instanceof HTMLElement &&
         (event.target.isContentEditable ||
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName));
-      const result = dispatchKey(store, keyOf(event, mac), { typing, mac });
+      let nodes: Map<string, HTMLElement> | undefined;
+      const layoutBounds = (id: string): LayoutBounds | undefined => {
+        const root = workspace.current;
+        if (!root) return;
+        if (!nodes) {
+          nodes = new Map();
+          for (const node of root.querySelectorAll<HTMLElement>(
+            '[data-workspace-node], [data-workspace-tabs]'
+          )) {
+            const id = node.dataset.workspaceNode ?? node.dataset.workspaceTabs;
+            if (id && node.closest('[data-workspace]') === root)
+              nodes.set(id, node);
+          }
+        }
+        const rect = nodes.get(id)?.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0)
+          return [rect.left, rect.top, rect.right, rect.bottom];
+      };
+      const result = dispatchKey(store, keyOf(event, mac), {
+        typing,
+        mac,
+        layoutBounds,
+      });
       if (result.defaultPrevented) event.preventDefault();
       for (const { command, error } of result.ran)
         if (error) console.error(`"${command}" refused: ${error.message}`);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store]);
+  }, [store, workspace]);
   return null;
 }

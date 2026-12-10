@@ -3,6 +3,7 @@ import {
   findPane,
   panesIn,
   updatePane,
+  withoutEmptyBranches,
   type ContentRoot,
   type Follow,
   type LayoutNode,
@@ -189,7 +190,11 @@ const same = (a: readonly string[], b: readonly string[]) =>
 // after every change, so a change sets `content` and `focus` and nothing
 // else. It gives back the state it was given when nothing was out of line.
 export function settle(state: WorkspaceState, registry: Panes): WorkspaceState {
-  let content = state.content;
+  const frame: LayoutNode = withoutEmptyBranches(state.frame) ?? {
+    type: 'content',
+    id: 'content',
+  };
+  let content = state.content && withoutEmptyBranches(state.content);
   let panes = panesIn(content);
   const ids = new Set(panes.map((pane) => pane.id));
 
@@ -266,6 +271,7 @@ export function settle(state: WorkspaceState, registry: Panes): WorkspaceState {
     : state.selection;
 
   if (
+    frame === state.frame &&
     content === state.content &&
     recent === state.recent &&
     active === state.active &&
@@ -273,7 +279,7 @@ export function settle(state: WorkspaceState, registry: Panes): WorkspaceState {
     selection === state.selection
   )
     return state;
-  return { ...state, content, recent, active, target, selection };
+  return { ...state, frame, content, recent, active, target, selection };
 }
 
 const findIn = (state: WorkspaceState, id: string) =>

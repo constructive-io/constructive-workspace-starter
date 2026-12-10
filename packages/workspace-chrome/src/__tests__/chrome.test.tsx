@@ -24,7 +24,11 @@ const demo = defineExtension({
       title: 'Two',
       build: () =>
         tabs(
-          pane('demo.note', { id: 'first-note', title: 'First note' }),
+          pane('demo.note', {
+            id: 'first-note',
+            title: 'First note',
+            closeable: false,
+          }),
           pane('demo.note', { id: 'second-note', title: 'Second note' })
         ),
     },
@@ -57,6 +61,59 @@ describe('the chrome extension', () => {
     expect(out).not.toContain('Open Top bar');
   });
 
+  it.each([
+    ['missing', undefined],
+    [
+      'partial',
+      {
+        type: 'split',
+        direction: 'column',
+        id: 'old-frame',
+        children: [{ type: 'pane', id: 'topbar', kind: 'chrome.topbar' }],
+      },
+    ],
+  ])('restores the configured chrome for a %s saved frame', (_label, frame) => {
+    const store = createWorkspaceStore({
+      extensions: [chrome, demo],
+      frame: 'chrome.default',
+      layout: 'demo.two',
+      state: {
+        frame,
+        frameName: 'chrome.bare',
+        content: {
+          type: 'pane',
+          id: 'topbar',
+          kind: 'demo.note',
+          title: 'Saved note',
+        },
+        focus: 'topbar',
+      },
+    });
+    const out = renderToStaticMarkup(<Workspace store={store} />);
+    expect(out).toContain('aria-label="Workspace toolbar"');
+    expect(out).toContain('aria-label="Command line"');
+    expect(out).toContain('Saved note');
+    expect(store.getState()).toMatchObject({
+      frameName: 'chrome.default',
+      focus: 'topbar',
+    });
+    expect(
+      panesIn(store.getState().frame).map((pane) => pane.id)
+    ).not.toContain('topbar');
+  });
+
+  it('keeps a complete saved frame instead of the configured chrome', () => {
+    const store = createWorkspaceStore({
+      extensions: [chrome, demo],
+      frame: 'chrome.default',
+      state: make('chrome.bare').getState(),
+    });
+    expect(store.getState().frameName).toBe('chrome.bare');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      'aria-label="Workspace toolbar"'
+    );
+  });
+
   it('switches frames without touching the content', () => {
     const store = make();
     const content = store.getState().content;
@@ -78,6 +135,29 @@ describe('the chrome extension', () => {
     expect(out).toContain('role="tabpanel"');
     expect(out.match(/<i>note<\/i>/g)).toHaveLength(1);
     expect(out).not.toMatch(/>[^<]*(first-note|second-note)[^<]*</);
+  });
+
+  it('does not show a close button for a non-closeable tab', () => {
+    const store = make('chrome.default', 'demo.two');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      'Close First note'
+    );
+    store.run('workspace.focus', { id: 'second-note' });
+    expect(renderToStaticMarkup(<Workspace store={store} />)).toContain(
+      'Close Second note'
+    );
+  });
+
+  it('renders preview tab titles in italics until pinned', () => {
+    const store = make('chrome.default', 'demo.two');
+    store.run('workspace.open', { kind: 'demo.note', preview: true });
+    expect(renderToStaticMarkup(<Workspace store={store} />)).toContain(
+      '<span class="italic">Note</span>'
+    );
+    store.run('workspace.pin');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      '<span class="italic">Note</span>'
+    );
   });
 });
 

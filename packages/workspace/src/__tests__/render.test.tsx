@@ -10,6 +10,8 @@ import {
   definePane,
   fixed,
   pane,
+  row,
+  tabs,
   type PaneFrameProps,
   type PaneProps,
 } from '../index.ts';
@@ -52,6 +54,12 @@ const demo = defineExtension({
     },
   },
   layouts: {
+    emptyTabs: { title: 'Empty tabs', build: () => tabs() },
+    nestedEmptyTabs: {
+      title: 'Nested empty tabs',
+      build: () =>
+        row(tabs(), pane('demo.text', { context: { text: 'body' } })),
+    },
     one: {
       title: 'One',
       build: () => pane('demo.text', { context: { text: 'body' } }),
@@ -82,6 +90,16 @@ describe('<Workspace>', () => {
   it('draws the registered empty pane when no pane is open', () => {
     expect(html()).toContain('data-workspace-node="content"');
     expect(html().match(/<b>/g)).toHaveLength(2);
+  });
+
+  it('treats an empty tabs layout as empty content', () => {
+    expect(html('demo.emptyTabs')).toBe(html());
+  });
+
+  it('prunes empty tab groups beside other panes', () => {
+    const out = html('demo.nestedEmptyTabs');
+    expect(out).toContain('<b>body</b>');
+    expect(out).not.toContain('data-workspace-tabs');
   });
 
   it('says so in place of a pane whose extension is not installed', () => {

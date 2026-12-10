@@ -13,5 +13,7 @@ export {
   workspaceExtension,
   openPane,
   closePane,
+  movePane,
+  type MovePaneOptions,
   type OpenOptions,
 } from './workspace-extension.ts';

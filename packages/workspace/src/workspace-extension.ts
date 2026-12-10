@@ -1,5 +1,6 @@
 import { arg } from './args.ts';
 import { describeCommand, findCommand, usage } from './command-line.ts';
+import { directionalNeighbor, focusDirections } from './directional-focus.ts';
 import { defineCommand, defineExtension, API_VERSION } from './extension.ts';
 import type { JsonObject } from './json.ts';
 import { describeKeys, keyPath } from './keys.ts';
@@ -9,11 +10,13 @@ import {
   idsIn,
   insertBeside,
   insertTab,
+  isPaneCloseable,
   panesIn,
   updateNode,
   updatePane,
   walk,
   withIds,
+  withoutPreview,
   type ContentRoot,
   type Direction,
   type Follow,
@@ -63,6 +66,7 @@ export type OpenOptions = {
   // As a tab instead of a split: with the target, or with the pane `from`
   // is linked to.
   tab?: boolean;
+  preview?: boolean;
   // The pane that asked, for `tab`: its link decides where the tab goes.
   from?: string;
   // Opens it as a follower of the active pane, or of one pane by id.
@@ -78,8 +82,12 @@ export function openPane(
   store.update((state) => {
     if (definition.single) {
       const open = allPanes(state).find((pane) => pane.kind === kind);
-      if (open)
-        return state.focus === open.id ? state : { ...state, focus: open.id };
+      if (open) {
+        const next = options.preview
+          ? state
+          : updatePane(state, open.id, withoutPreview);
+        return next.focus === open.id ? next : { ...next, focus: open.id };
+      }
     }
     const taken = idsIn(state);
     const added = withIds(
@@ -87,14 +95,24 @@ export function openPane(
         type: 'pane',
         kind,
         context: options.context ?? definition.initialContext ?? {},
+        ...(options.preview ? { preview: true } : {}),
         ...(options.id ? { id: options.id } : {}),
       },
       taken
     );
-    const route = options.tab ? routeOf(state, options.from) : null;
     const anchor = current(state);
+    const route =
+      options.tab || options.preview
+        ? (routeOf(state, options.from) ??
+          (options.preview ? anchor?.id : null))
+        : null;
     const content: ContentRoot = !state.content
-      ? added
+      ? added.preview
+        ? {
+            ...withIds({ type: 'tabs', children: [] }, taken),
+            children: [added],
+          }
+        : added
       : route
         ? insertTab(state.content, route, added, taken)
         : anchor
@@ -118,12 +136,17 @@ export function closePane(store: WorkspaceStore, id?: string): void {
       if (id) throw new Error(`There is no pane "${id}".`);
       return state;
     }
+    if (!isPaneCloseable(target))
+      throw new Error(
+        target.locked
+          ? `"${target.id}" is locked.`
+          : `"${target.id}" cannot be closed.`
+      );
     if (state.overlay.includes(target))
       return {
         ...state,
         overlay: state.overlay.filter((pane) => pane !== target),
       };
-    if (target.locked) throw new Error(`"${target.id}" is locked.`);
     if (!panesIn(state.content).includes(target))
       throw new Error(
         `"${target.id}" is part of the frame; change the frame instead.`
@@ -140,6 +163,51 @@ export function closePane(store: WorkspaceStore, id?: string): void {
         ? (state.recent.find((other) => other !== target.id) ?? null)
         : state.focus;
     return { ...state, content, focus };
+  });
+}
+
+export type MovePaneOptions = { to?: string; direction?: Direction };
+
+export function movePane(
+  store: WorkspaceStore,
+  id: string,
+  { to, direction = 'row' }: MovePaneOptions = {}
+): void {
+  store.update((state) => {
+    const pane = contentPane(state, id);
+    const source = tabsOf(state, id);
+    const destination = to
+      ? [...walk(state.content)].find((node) => node.id === to)
+      : undefined;
+    if (to && destination?.type !== 'pane' && destination?.type !== 'tabs')
+      throw new Error(`There is no pane or tab group "${to}" in the content.`);
+    if (
+      to === id ||
+      (source &&
+        (to === source.id || source.children.some((child) => child.id === to)))
+    )
+      return state;
+    if (!to && !source) return state;
+    const sibling = source?.children.find((child) => child.id !== id);
+    const { hidden: _, ...moved } = withoutPreview(pane);
+    if (!to && source && !sibling) {
+      const content = updateNode(state.content, source.id, () => {
+        const { size: _, ...leaf } = moved;
+        return source.size ? { ...leaf, size: source.size } : leaf;
+      }) as ContentRoot;
+      return { ...state, content, focus: id };
+    }
+
+    const content = updateNode(state.content, id, () => null) as ContentRoot;
+    const taken = idsIn(state);
+    const anchor = to ?? sibling!.id;
+    return {
+      ...state,
+      focus: id,
+      content: to
+        ? insertTab(content, anchor, moved, taken)
+        : insertBeside(content, anchor, moved, direction, taken),
+    };
   });
 }
 
@@ -186,6 +254,12 @@ export function toggleNode(
 export const workspaceExtension = defineExtension({
   id: 'workspace',
   apiVersion: API_VERSION,
+  keys: focusDirections.map((direction) => ({
+    key: `mod+alt+arrow${direction}`,
+    command: 'workspace.focus-direction',
+    args: { direction },
+    when: { region: 'content' },
+  })),
   commands: {
     open: defineCommand({
       title: 'Open a pane',
@@ -208,6 +282,10 @@ export const workspaceExtension = defineExtension({
           .optional()
           .alias('t')
           .describe('As a tab with the target pane'),
+        preview: arg
+          .boolean()
+          .optional()
+          .describe('Open as a replaceable preview tab'),
         follow: arg
           .string()
           .optional()
@@ -215,10 +293,11 @@ export const workspaceExtension = defineExtension({
           .describe('Open it as a follower of: active, or a pane id')
           .options((store) => ['active', ...contentIds(store)]),
       },
-      run: (store, { kind, direction, tab, follow: leader }) =>
+      run: (store, { kind, direction, tab, preview, follow: leader }) =>
         openPane(store, kind, {
           direction,
           ...(tab ? { tab } : {}),
+          ...(preview ? { preview } : {}),
           ...(leader ? { follow: toFollow(leader) } : {}),
         }),
     }),
@@ -348,6 +427,33 @@ export const workspaceExtension = defineExtension({
       },
       run: (store, { id }) => closePane(store, id),
     }),
+    pin: defineCommand({
+      title: 'Keep a preview pane open',
+      args: {
+        id: arg.string().optional().options(contentIds),
+      },
+      run(store, { id }) {
+        store.update((state) => {
+          const pane = id ? contentPane(state, id) : current(state);
+          return pane ? updatePane(state, pane.id, withoutPreview) : state;
+        });
+      },
+    }),
+    move: defineCommand({
+      title: 'Move a pane into or out of tabs',
+      args: {
+        id: arg.string().options(contentIds),
+        to: arg
+          .string()
+          .optional()
+          .describe(
+            'Destination pane or tab group. Omit to split the tab out.'
+          ),
+        direction: arg.enum(['row', 'column']).default('row').alias('d'),
+      },
+      run: (store, { id, to, direction }) =>
+        movePane(store, id, { ...(to ? { to } : {}), direction }),
+    }),
     focus: defineCommand({
       title: 'Focus a pane',
       history: false,
@@ -363,6 +469,20 @@ export const workspaceExtension = defineExtension({
           (state) => (state.focus === id ? state : { ...state, focus: id }),
           quiet
         );
+      },
+    }),
+    'focus-direction': defineCommand({
+      title: 'Focus the pane in a direction',
+      history: false,
+      args: { direction: arg.enum(focusDirections) },
+      run(store, { direction }, { key }) {
+        const id = directionalNeighbor(
+          store.getState(),
+          direction,
+          key?.layoutBounds
+        );
+        if (id) store.run('workspace.focus', { id });
+        else key?.pass();
       },
     }),
     layout: defineCommand({

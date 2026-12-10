@@ -15,5 +15,9 @@ Before changing anything, read `packages/workspace/AGENTS.md` and the skill it p
 - Before you finish: `pnpm typecheck && pnpm test && pnpm build` from the root.
 - TypeScript and TSX only, strict. No `any` in an exported type unless a comment says why.
 - New panes and features go in an extension package, not in `apps/shell` and not in the core.
+- For right-side overlays, use `useWorkspaceDrawers()` and
+  `DrawerSpec<Props>` from `@constructive-workspace/chrome/drawers`. See the
+  [typed drawer example](README.md#open-a-workspace-drawer); a hidden frame pane
+  such as the terminal drawer is a different pattern.
 - This is V2. Do not copy APIs or names from `constructive-desktop` or `constructive-desktop-plugins`.
 - Permissive licenses only (MIT, BSD, Apache-2.0, ISC) for any dependency.

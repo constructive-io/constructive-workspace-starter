@@ -8,7 +8,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.tsx",
-    "./pane-card": "./src/pane-card.tsx"
+    "./pane-card": "./src/pane-card.tsx",
+    "./drawers": "./src/drawers.tsx"
   },
   "constructive": {
     "workspace": {
@@ -23,7 +24,8 @@
     "@constructive-io/ui": "^0.17.2",
     "@constructive-workspace/core": "workspace:^",
     "lucide-react": "^0.577.0",
-    "motion": "^13.5.1"
+    "motion": "^13.5.1",
+    "tabbable": "^6.5.3"
   },
   "peerDependencies": {
     "react": "^19.0.0"

@@ -94,13 +94,19 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
     .mockReturnValue(1100);
 
-  function Demo({ interactivePeeks = false }: { interactivePeeks?: boolean }) {
+  function Demo({
+    interactivePeeks = false,
+    modal = false,
+  }: {
+    interactivePeeks?: boolean;
+    modal?: boolean;
+  }) {
     const { entries, push, pop, popTo } = useProgressiveCardNavigation();
     const open = (index: number) =>
       push({
         id: `step-${index}`,
         title: `Step ${index}`,
-        policy: { motion: 'none' },
+        policy: { motion: 'none', backdrop: modal ? 'dim' : 'none' },
         content: (
           <>
             {index === 1 && <Draft />}
@@ -198,6 +204,16 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
         })
       )
     );
+    expect(active()).toBeNull();
+    expect(inspect).toBe(document.activeElement);
+
+    await act(() => root.render(<Demo modal />));
+    await act(() => inspect.click());
+    expect(active().getAttribute('aria-modal')).toBe('true');
+    const shade = host.querySelector<HTMLElement>(
+      '[data-slot="progressive-backdrop"]'
+    )!;
+    await act(() => shade.click());
     expect(active()).toBeNull();
     expect(inspect).toBe(document.activeElement);
 

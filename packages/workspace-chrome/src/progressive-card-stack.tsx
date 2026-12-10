@@ -416,10 +416,8 @@ export function ProgressiveCardStack({
     return () => panel.ownerDocument.removeEventListener('focusin', keepFocus);
   }, [modal, top]);
   useLayoutEffect(() => {
-    if (!top && opener.current?.isConnected) {
+    if (!top && opener.current?.isConnected)
       opener.current.focus({ preventScroll: true });
-      opener.current = null;
-    }
   }, [top]);
   useLayoutEffect(() => {
     const current = new Set(entries.map(({ id }) => id));
@@ -508,6 +506,15 @@ export function ProgressiveCardStack({
             onFocusCapture={(event) => {
               if (!top && event.target instanceof HTMLElement)
                 opener.current = event.target;
+            }}
+            onClickCapture={(event) => {
+              const focused = event.currentTarget.ownerDocument.activeElement;
+              if (
+                !top &&
+                focused instanceof HTMLElement &&
+                event.currentTarget.contains(focused)
+              )
+                opener.current = focused;
             }}
           >
             {children}

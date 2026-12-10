@@ -4,6 +4,11 @@
   "private": true,
   "description": "Finds the workspace extensions an app depends on at build time and gives them to the app as one module.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-starter",
+    "directory": "packages/vite-plugin-workspace"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

@@ -4,6 +4,11 @@
   "private": true,
   "description": "The default chrome of a workspace, as an extension: top bar, command line, command palette, pane header and empty state are registered panes.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-starter",
+    "directory": "packages/workspace-chrome"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

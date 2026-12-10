@@ -1,22 +1,65 @@
 # Constructive Workspace Starter
 
-An empty workspace shell to clone and build on. Everything on screen is registered by an extension: panes, layouts, commands, node types, and the chrome itself (top bar, command line, command palette, pane headers, empty state). The core hard-codes none of it.
+An MIT-licensed starter for building your own workspace. Compose dynamic panes into layouts, connect inspectors to the panes they follow, and add app features or flow-based programming tools as plugins. The shell runs locally without a backend or credentials; extensions can bring their own data sources.
 
-```sh
-pnpm install
-pnpm dev
-```
+## Run the starter
 
 Requires Node.js 22.18 or later and pnpm 10.
 
-The shell and its example extensions use [Constructive Blocks](https://constructive-io.github.io/blocks/) (`@constructive-io/ui`) and Tailwind CSS v4. The app loads the theme once in `apps/shell/src/index.css` and follows the system light/dark setting. Use Blocks components and semantic utilities in your extension; if its source sits outside the shell's existing Tailwind sources, add it to that stylesheet with `@source`.
+```sh
+git clone https://github.com/constructive-io/constructive-workspace-starter.git
+cd constructive-workspace-starter
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-## Add a pane
+Try these in the command line at the bottom of the workspace:
 
-1. Copy `examples/hello-pane` to a new package and give it a name and an extension id.
-2. Define the pane:
+| Command                  | What to try                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `layout hello.followers` | Click an item in either list. The detail pane shows the active list's context and selection. |
+| `open hello.list --tab`  | Add a tab to the target pane's group. Use `--preview` instead for a replaceable tab.         |
+| `layout hello.flow`      | Follow the steps in a sample flow using the inline card stack.                               |
+
+## How the workspace fits together
+
+Two design specs explain how the workspace fits together. These public references describe what's implemented in this starter:
+
+- **[Workspace state and pane processes](packages/workspace/README.md#workspace-state-and-pane-processes):** a pane's stable ID, JSON context, and selection are enough to describe its process. Focus, the pane an inspector follows, and the target for opening a new tab need not be the same.
+- **[Registered chrome and local extension discovery](packages/workspace/README.md#registered-chrome-and-local-extension-discovery):** panes and shell UI are registered through the same extension contract. The app assembles the installed extensions at build time with Vite, not by loading plugins at runtime.
+
+At build time the Vite plugin generates a module with static imports. The shell passes that module's extension list to `createWorkspaceStore`, chooses a starting frame and layout, then renders `<Workspace>`. The renderer reads the store's tree and resolves pane visuals and chrome through the registry. UI actions run named commands; the store updates the tree and notifies subscribers.
+
+### State and dynamic panes
+
+- **Frame** surrounds the content and has one insertion point for it. The default chrome extension registers the top bar, command line, pane headers, tab bar, empty state, and command palette. Applying a layout replaces **content**, not the frame; overlays sit above both.
+- **Content** is a tree of panes, row or column splits, and tab groups. Use `open` to add a pane, `move` to regroup it, and `layout` to swap the content tree. The most recently used child is the shown tab. Double-click a preview tab, run `pin`, or edit its context to keep it open.
+- **Pane state** lives in JSON context and a selection keyed by pane ID. The store derives **active** (most recently used non-follower) and **target** (most recently used targetable pane) from content recency. A follower can read the active pane or a specific pane by ID without becoming the active process itself. A link instead routes tab opens to a chosen pane.
+
+Use Ctrl/⌘+Alt+Arrow to focus a visible content pane. To move a pane into tabs,
+run `move <pane> <destination-pane-or-group>`. To split it out of tabs,
+omit the destination: run `move <pane> -d column` for a split below or
+`move <pane> -d row` for a split to the right.
+
+### Flow-based programming
+
+In a flow, nodes declare inputs and outputs, and connections pass data from one node's outputs to another's inputs. An extension registers a node type with `defineNode`: its serializable port and property definitions are separate from its typed `run` function. See the [greeting node](examples/hello-pane/src/nodes.ts) for a minimal example. The core registers node types and can run an individual node; it does not ship a graph editor or graph evaluator.
+
+The companion [Constructive Workspace Plugins](https://github.com/constructive-io/constructive-workspace-plugins) repository shows how those pieces extend a host. Its [Flow Studio demo](https://github.com/constructive-io/constructive-workspace-plugins#develop) combines [flow graphs](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph), [parameters](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/parameters), and a [run log](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/run-log), using followers to inspect graphs without hard-coding those relationships into the shell. See that repo's [installation instructions](https://github.com/constructive-io/constructive-workspace-plugins#use-a-plugin-in-a-workspace-app) for git dependencies and required companion plugins. The starter's own Flow inspector uses sample data to demonstrate navigation; it doesn't execute the flow.
+
+## Write and register a custom plugin
+
+1. Use the [`examples/hello-pane`](examples/hello-pane) package as boilerplate for a new directory under `examples/` or `packages/`. Give your package its own name and repository metadata, and pick a unique extension ID.
+2. Replace the example source and tests with your own. In `src/index.ts`, default-export an extension. Here's a minimal entry point for a plugin with one pane and a React component in `prices.tsx`:
 
    ```ts
+   import { lazy } from 'react';
+   import {
+     API_VERSION,
+     defineExtension,
+     definePane,
+   } from '@constructive-workspace/core';
+
    export default defineExtension({
      id: 'pricing',
      apiVersion: API_VERSION,
@@ -30,13 +73,17 @@ The shell and its example extensions use [Constructive Blocks](https://construct
    });
    ```
 
-3. Add the package to the app: `pnpm --filter @constructive-workspace/shell add @your-scope/pricing --workspace`.
+3. Keep the extension entry point in the plugin's `package.json` so Vite can find it:
 
-The pane is now in the top bar, the empty state and the command line (`open pricing.prices`). You don't need to register it in the app's TypeScript: a Vite plugin reads `package.json` at build time and imports every dependency that declares
+   ```json
+   { "constructive": { "workspace": { "extension": "./src/index.ts" } } }
+   ```
 
-```json
-{ "constructive": { "workspace": { "extension": "./src/index.ts" } } }
-```
+4. Add the workspace package to the app: `pnpm --filter @constructive-workspace/shell add @your-scope/pricing --workspace`. Run `pnpm dev` and enter `open pricing.prices`. There is no app-side import to edit.
+
+The component receives `pane`, `focused`, and `store` through its props. Read the pane's typed context from `pane.context`; use commands for mutations. The same plugin can register commands, layouts, frames, and node types. For extension contracts, boilerplate, a typed component example, and authoring skills, see the [core package guide](packages/workspace/README.md).
+
+The shell and examples use [Constructive Blocks](https://constructive-io.github.io/blocks/) (`@constructive-io/ui`) and Tailwind CSS v4. The app loads the theme once in [its stylesheet](apps/shell/src/index.css) and follows the system light/dark setting. To use Tailwind classes in an extension outside the shell's existing sources, add its source directory to that stylesheet with `@source`.
 
 ## Use Blocks cards in a pane
 
@@ -146,22 +193,6 @@ hosts Blocks' `SheetStackProvider` for plugins that render nested Sheets.
 | `examples/terminal-drawer`       | A terminal in a bottom drawer: a hidden frame pane, a key that toggles it, and keys that work only while it is in use                                                                                                                                               |
 | `apps/shell`                     | The app                                                                                                                                                                                                                                                             |
 
-## For agents and for people
+## Contributing and license
 
-How state works, how to add panes, commands and node types, and how the chrome is built are documented as agent skills inside the core, in `packages/workspace/.agents/skills/`, so that every clone and copy carries them. Start at [`AGENTS.md`](AGENTS.md).
-
-## Checks
-
-```sh
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-For changes to the UI, also run `pnpm dev` and review full-window browser screenshots in both themes. Check the default layout, command palette (Ctrl/⌘+K), tabs (`open hello.list --tab`), and terminal drawer (press Ctrl and the backtick key).
-
-Use `open hello.list --preview` to open a replaceable tab. Double-click its tab, run `pin`, or edit its pane context to keep it open. Use Ctrl/⌘+Alt+Arrow to focus another visible content pane. Use `move <pane> <destination-pane-or-group>` to move a pane into tabs, or `move <pane> -d column` to move it out below the remaining tabs (omit `-d column` to put it to their right).
-
-## Related
-
-- [constructive-workspace-plugins](https://github.com/constructive-io/constructive-workspace-plugins): panes and plugins for this shell.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and where to put changes. The starter is released under the [MIT License](LICENSE); the [bundled fonts](apps/shell/src/fonts/README.md) have their own licenses.

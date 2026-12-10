@@ -4,6 +4,11 @@
   "private": true,
   "description": "An example extension: a terminal in a bottom drawer that a key opens and closes, with keys of its own while it is in use.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-starter",
+    "directory": "examples/terminal-drawer"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

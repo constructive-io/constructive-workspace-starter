@@ -61,6 +61,59 @@ describe('the chrome extension', () => {
     expect(out).not.toContain('Open Top bar');
   });
 
+  it.each([
+    ['missing', undefined],
+    [
+      'partial',
+      {
+        type: 'split',
+        direction: 'column',
+        id: 'old-frame',
+        children: [{ type: 'pane', id: 'topbar', kind: 'chrome.topbar' }],
+      },
+    ],
+  ])('restores the configured chrome for a %s saved frame', (_label, frame) => {
+    const store = createWorkspaceStore({
+      extensions: [chrome, demo],
+      frame: 'chrome.default',
+      layout: 'demo.two',
+      state: {
+        frame,
+        frameName: 'chrome.bare',
+        content: {
+          type: 'pane',
+          id: 'topbar',
+          kind: 'demo.note',
+          title: 'Saved note',
+        },
+        focus: 'topbar',
+      },
+    });
+    const out = renderToStaticMarkup(<Workspace store={store} />);
+    expect(out).toContain('aria-label="Workspace toolbar"');
+    expect(out).toContain('aria-label="Command line"');
+    expect(out).toContain('Saved note');
+    expect(store.getState()).toMatchObject({
+      frameName: 'chrome.default',
+      focus: 'topbar',
+    });
+    expect(
+      panesIn(store.getState().frame).map((pane) => pane.id)
+    ).not.toContain('topbar');
+  });
+
+  it('keeps a complete saved frame instead of the configured chrome', () => {
+    const store = createWorkspaceStore({
+      extensions: [chrome, demo],
+      frame: 'chrome.default',
+      state: make('chrome.bare').getState(),
+    });
+    expect(store.getState().frameName).toBe('chrome.bare');
+    expect(renderToStaticMarkup(<Workspace store={store} />)).not.toContain(
+      'aria-label="Workspace toolbar"'
+    );
+  });
+
   it('switches frames without touching the content', () => {
     const store = make();
     const content = store.getState().content;

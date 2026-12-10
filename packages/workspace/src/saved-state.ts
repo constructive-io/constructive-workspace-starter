@@ -2,6 +2,7 @@ import type { JsonObject } from './json.ts';
 import {
   emptyState,
   findPane,
+  withIds,
   type LayoutNode,
   type Size,
   type WorkspaceState,
@@ -32,7 +33,8 @@ function sizeOf(value: unknown): Size | undefined {
 
 export function restoreSavedState(
   value: unknown,
-  registry: Registry
+  registry: Registry,
+  configuredFrame?: string
 ): WorkspaceState | undefined {
   if (!record(value)) return;
   const defaults = emptyState();
@@ -110,8 +112,9 @@ export function restoreSavedState(
     }
   }
 
-  const frame = node(value.frame ?? defaults.frame, true);
-  if (!frame || slots !== 1) return;
+  const parsedFrame = node(value.frame, true);
+  const savedFrame = slots === 1 ? parsedFrame : undefined;
+  if (!savedFrame) ids.clear();
   const content = value.content == null ? null : node(value.content, false);
   if (content === undefined || content?.type === 'content') return;
   const overlay = Array.isArray(value.overlay)
@@ -121,6 +124,15 @@ export function restoreSavedState(
         return parsed?.type === 'pane' ? [parsed] : [];
       })
     : defaults.overlay;
+
+  const fallback =
+    !savedFrame && configuredFrame
+      ? registry.frames.get(configuredFrame)
+      : undefined;
+  if (!savedFrame && configuredFrame && !fallback)
+    throw new Error(`There is no frame "${configuredFrame}".`);
+  const frame =
+    savedFrame ?? withIds(fallback?.build() ?? { type: 'content' }, ids);
 
   const selection = record(value.selection)
     ? Object.fromEntries(
@@ -139,7 +151,7 @@ export function restoreSavedState(
       ? [...new Set(value.recent)]
       : defaults.recent,
     selection,
-    frameName: text(value.frameName),
+    frameName: savedFrame ? text(value.frameName) : (configuredFrame ?? null),
     layoutName: text(value.layoutName),
     keyOrder: value.keyOrder === 'down' ? 'down' : 'up',
     transient: record(value.transient)

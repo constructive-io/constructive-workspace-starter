@@ -111,7 +111,7 @@ export function createWorkspaceStore(
   const listeners = new Set<() => void>();
   const past: Snapshot[] = [];
   const future: Snapshot[] = [];
-  const saved = restoreSavedState(options.state, registry);
+  const saved = restoreSavedState(options.state, registry, options.frame);
   let state = settle(saved ?? emptyState(), registry);
   const services = options.services ?? ({} as WorkspaceServices);
   const never = new AbortController().signal;

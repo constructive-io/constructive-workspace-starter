@@ -120,6 +120,9 @@ right-anchored surface, not a modal drawer. Pass ordered `entries` with unique,
 stable IDs, a canvas as children, and an `onBack` action. The optional
 `useProgressiveCardNavigation()` helper provides `push`, `pop` and `popTo`;
 pushing an ID already in the history returns to that entry.
+Pass the activating button as the first entry's `opener` (for example, from
+`event.currentTarget`) to restore focus when the stack closes, even on browsers
+that don't focus buttons on click.
 
 - Position 1 and Position 2 stay full-size if both fit. Peeks use leftover
   space (24 px and 6 px by default); `peek2={0}` disables the secondary edge.

@@ -125,7 +125,7 @@ function Inspector({ index, onNext }: { index: number; onNext: () => void }) {
 
 export default function Flow() {
   const { entries, push, pop, popTo } = useProgressiveCardNavigation();
-  const open = (index: number) => {
+  const open = (index: number, opener?: HTMLElement) => {
     const step = steps[index];
     if (!step) {
       push({
@@ -153,6 +153,7 @@ export default function Flow() {
     push({
       id: step.id,
       title: step.name,
+      opener,
       description: 'Event pipeline',
       policy: {
         backdrop:
@@ -204,7 +205,7 @@ export default function Flow() {
                   <Button
                     variant="ghost"
                     className="h-auto w-full justify-start gap-3 px-3 py-2.5 text-left"
-                    onClick={() => open(index)}
+                    onClick={(event) => open(index, event.currentTarget)}
                   >
                     <span className="rounded-lg bg-primary/10 p-2 text-primary">
                       <step.icon className="size-4" aria-hidden />

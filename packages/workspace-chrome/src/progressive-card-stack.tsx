@@ -49,6 +49,7 @@ export type ProgressiveCardEntry = ProgressiveCardDefinition & {
   title: string;
   description?: string;
   content: ReactNode;
+  opener?: HTMLElement;
 };
 
 export function useProgressiveCardNavigation() {
@@ -349,6 +350,7 @@ export function ProgressiveCardStack({
     intrinsicWidths
   );
   const top = entries.at(-1)?.id;
+  const initialOpener = entries[0]?.opener;
   const activePolicy = top === undefined ? undefined : policies.get(top);
   const backdrop = activePolicy?.backdrop ?? 'none';
   const modal = backdrop !== 'none';
@@ -416,9 +418,10 @@ export function ProgressiveCardStack({
     return () => panel.ownerDocument.removeEventListener('focusin', keepFocus);
   }, [modal, top]);
   useLayoutEffect(() => {
-    if (!top && opener.current?.isConnected)
+    if (initialOpener) opener.current = initialOpener;
+    else if (!top && opener.current?.isConnected)
       opener.current.focus({ preventScroll: true });
-  }, [top]);
+  }, [initialOpener, top]);
   useLayoutEffect(() => {
     const current = new Set(entries.map(({ id }) => id));
     for (const id of snapshots.keys())

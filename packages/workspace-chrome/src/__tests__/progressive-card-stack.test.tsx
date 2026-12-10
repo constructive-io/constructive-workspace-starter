@@ -102,10 +102,11 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     modal?: boolean;
   }) {
     const { entries, push, pop, popTo } = useProgressiveCardNavigation();
-    const open = (index: number) =>
+    const open = (index: number, opener?: HTMLElement) =>
       push({
         id: `step-${index}`,
         title: `Step ${index}`,
+        opener,
         policy: { motion: 'none', backdrop: modal ? 'dim' : 'none' },
         content: (
           <>
@@ -121,6 +122,11 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
         onPeek={interactivePeeks ? popTo : undefined}
       >
         <button onClick={() => open(1)}>Inspect</button>
+        {modal && (
+          <button onClick={(event) => open(1, event.currentTarget)}>
+            Inspect another
+          </button>
+        )}
       </ProgressiveCardStack>
     );
   }
@@ -216,6 +222,14 @@ it('returns focus and restores the draft and scroll after a card is virtualized'
     await act(() => shade.click());
     expect(active()).toBeNull();
     expect(inspect).toBe(document.activeElement);
+
+    const another = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Inspect another'
+    )!;
+    await act(() => another.click());
+    await act(() => shade.click());
+    expect(active()).toBeNull();
+    expect(another).toBe(document.activeElement);
 
     await act(() => root.render(<Demo interactivePeeks />));
     await act(() => inspect.click());

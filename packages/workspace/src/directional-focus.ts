@@ -1,22 +1,24 @@
+import type { KeyOptions, LayoutBounds } from './keys.ts';
 import type { LayoutNode, WorkspaceState } from './model.ts';
 import { shownTab } from './process.ts';
 
 export const focusDirections = ['left', 'right', 'up', 'down'] as const;
 type FocusDirection = (typeof focusDirections)[number];
-type Box = readonly [left: number, top: number, right: number, bottom: number];
 
 export function directionalNeighbor(
   state: WorkspaceState,
-  direction: FocusDirection
+  direction: FocusDirection,
+  layoutBounds?: KeyOptions['layoutBounds']
 ): string | undefined {
-  const panes = new Map<string, Box>();
-  function visit(node: LayoutNode, box: Box): void {
+  const panes = new Map<string, LayoutBounds>();
+  function visit(node: LayoutNode, box: LayoutBounds): void {
     if (node.hidden || node.type === 'content') return;
-    if (node.type === 'pane') {
-      panes.set(node.id, box);
-    } else if (node.type === 'tabs') {
-      const shown = shownTab(state, node);
-      if (shown) panes.set(shown.id, box);
+    if (node.type === 'pane' || node.type === 'tabs') {
+      const shown = node.type === 'tabs' ? shownTab(state, node) : node;
+      const bounds = layoutBounds ? layoutBounds(node.id) : box;
+      if (shown && bounds) panes.set(shown.id, bounds);
+    } else if (layoutBounds) {
+      for (const child of node.children) visit(child, box);
     } else {
       const axis = node.direction === 'row' ? 0 : 1;
       const children = node.children.filter((child) => !child.hidden);

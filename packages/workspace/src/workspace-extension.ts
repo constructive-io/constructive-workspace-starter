@@ -476,7 +476,11 @@ export const workspaceExtension = defineExtension({
       history: false,
       args: { direction: arg.enum(focusDirections) },
       run(store, { direction }, { key }) {
-        const id = directionalNeighbor(store.getState(), direction);
+        const id = directionalNeighbor(
+          store.getState(),
+          direction,
+          key?.layoutBounds
+        );
         if (id) store.run('workspace.focus', { id });
         else key?.pass();
       },

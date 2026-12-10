@@ -98,6 +98,7 @@ function ProgressiveSurface({
   ease,
   edgeShadows,
   modal,
+  viewportDim,
   breakout,
   intrinsic,
   reportWidth,
@@ -113,6 +114,7 @@ function ProgressiveSurface({
   ease?: readonly [number, number, number, number];
   edgeShadows: boolean;
   modal: boolean;
+  viewportDim: boolean;
   breakout: boolean;
   intrinsic: boolean;
   reportWidth: (id: string, width: number) => void;
@@ -130,6 +132,8 @@ function ProgressiveSurface({
   const panel = useRef<HTMLElement>(null);
   const previousPlacement = useRef(placement);
   const active = present && placement?.role === 'position-1';
+  const docked = active && viewportDim;
+  const fullHeight = (active && modal) || breakout;
   const full =
     placement?.role === 'position-1' || placement?.role === 'position-2';
   const expanded = present && (active || (!modal && full));
@@ -163,8 +167,10 @@ function ProgressiveSurface({
   const zero = 'inset(0px 0px 0px 0px)';
   const width = placement?.width ?? previousPlacement.current?.width ?? 0;
   const concealed = `inset(0px ${width}px 0px 0px)`;
-  const x =
-    available - (placement?.offset ?? previousPlacement.current?.offset ?? 0);
+  const x = docked
+    ? 0
+    : available -
+      (placement?.offset ?? previousPlacement.current?.offset ?? 0);
   const clipPath = placement
     ? `inset(0px ${placement.width - placement.exposed}px 0px 0px)`
     : concealed;
@@ -203,13 +209,13 @@ function ProgressiveSurface({
       exit="exit"
       transition={transition}
       style={{ width, zIndex: active && modal ? 6 : (placement?.layer ?? 0) }}
-      className={`group/progressive absolute inset-y-0 left-0 outline-none ${(modal && active) || breakout ? '' : 'max-h-[28rem]'}`}
+      className={`group/progressive flex outline-none ${docked ? 'fixed inset-y-0 right-0 max-w-full max-sm:w-full!' : `absolute left-0 ${fullHeight ? 'inset-y-0' : 'top-0 max-h-full'}`}`}
     >
       <Card
         inert={!expanded}
         size="sm"
         variant="flat"
-        className={`relative h-full gap-0 overflow-hidden rounded-xl py-0 [--progressive-surface:var(--card)] ${active ? 'dark:[--progressive-surface:color-mix(in_oklch,var(--card),var(--foreground)_9%)]' : ''} ${peek ? (primaryPeek ? 'border-0 bg-muted' : 'border-0 bg-border/70') : 'bg-(--progressive-surface)'}`}
+        className={`relative min-h-0 w-full gap-0 overflow-hidden py-0 [--progressive-surface:var(--card)] ${docked ? 'rounded-none border-0 border-l border-border' : 'rounded-xl'} ${active ? 'dark:[--progressive-surface:color-mix(in_oklch,var(--card),var(--foreground)_9%)]' : ''} ${peek ? (primaryPeek ? 'border-0 bg-muted' : 'border-0 bg-border/70') : 'bg-(--progressive-surface)'}`}
       >
         {peek && edgeShadows && (
           <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-foreground/8" />
@@ -541,6 +547,7 @@ export function ProgressiveCardStack({
                   ease={ease}
                   edgeShadows={edgeShadows}
                   modal={modal}
+                  viewportDim={viewportDim}
                   breakout={policy.layout === 'breakout'}
                   intrinsic={preferred === 'intrinsic'}
                   reportWidth={reportWidth}

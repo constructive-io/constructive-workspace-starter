@@ -18,7 +18,14 @@ import chrome, { attempt, submit } from '../index.tsx';
 const demo = defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
-  panes: { note: definePane({ title: 'Note', Visual: () => <i>note</i> }) },
+  panes: {
+    note: definePane({ title: 'Note', Visual: () => <i>note</i> }),
+    detail: definePane({
+      title: 'Detail',
+      targetable: false,
+      Visual: () => <i>detail</i>,
+    }),
+  },
   layouts: {
     one: { title: 'One', build: () => pane('demo.note') },
     two: {
@@ -103,6 +110,26 @@ describe('the chrome extension', () => {
     expect(store.getState().transient.chrome?.error).toBe(
       'This frame has no visible sidebar.'
     );
+  });
+
+  it('marks the focused pane kind as current, or the target when chrome has focus', () => {
+    const store = make();
+    const render = () => renderToStaticMarkup(<Workspace store={store} />);
+    const current = () =>
+      Array.from(
+        render().matchAll(
+          /<button(?=[^>]*aria-current="true")[^>]*aria-label="Open ([^"]+)"/g
+        ),
+        (match) => match[1]
+      );
+
+    expect(current()).toEqual(['Note']);
+    store.run('workspace.open', { kind: 'demo.detail' });
+    expect(current()).toEqual(['Detail']);
+    store.run('chrome.toggleSidebar');
+    expect(current()).toEqual(['Detail']);
+    store.run('workspace.focus', { id: 'commandline' });
+    expect(current()).toEqual(['Note']);
   });
 
   it.each([

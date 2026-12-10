@@ -132,6 +132,12 @@ function Sidebar({ store }: PaneProps) {
   const collapsed = useWorkspace(
     (state) => state.transient.chrome?.sidebarCollapsed === true
   );
+  const selectedKind = useWorkspace((state) => {
+    const focused = state.focus ? findPane(state, state.focus) : undefined;
+    if (focused && !store.registry.panes.get(focused.kind)?.internal)
+      return focused.kind;
+    return state.target ? findPane(state, state.target)?.kind : undefined;
+  });
   const reduced = useReducedMotion();
   const panesId = useId();
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
@@ -181,19 +187,18 @@ function Sidebar({ store }: PaneProps) {
         aria-label="Open a pane"
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto py-2 ps-[11px] pe-3"
       >
-        {!collapsed && (
-          <span
-            aria-hidden="true"
-            className="truncate px-2 py-1 text-xs font-medium text-muted-foreground"
-          >
-            Panes
-          </span>
-        )}
+        <span
+          aria-hidden="true"
+          className={`shrink-0 truncate px-2 py-1 text-xs font-medium text-muted-foreground motion-safe:transition-opacity ${collapsed ? 'opacity-0' : ''}`}
+        >
+          Panes
+        </span>
         {[...store.registry.panes]
           .filter(([, pane]) => !pane.internal)
           .map(([kind, pane]) => {
             const Icon = pane.icon ?? PanelTop;
             const label = `Open ${pane.title}`;
+            const selected = kind === selectedKind;
             return (
               <Tooltip key={kind} disabled={!collapsed}>
                 <TooltipTrigger asChild>
@@ -202,7 +207,8 @@ function Sidebar({ store }: PaneProps) {
                     size="sm"
                     variant="ghost"
                     aria-label={label}
-                    className="h-8 min-w-8 shrink-0 justify-start gap-1 px-0 font-normal text-sidebar-foreground hover:bg-overlay-hover hover:text-foreground"
+                    aria-current={selected || undefined}
+                    className={`h-8 min-w-8 shrink-0 justify-start gap-1 px-0 font-normal ${selected ? 'bg-(--accent-subtle) text-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle-hover)' : 'text-sidebar-foreground not-pointer-coarse:[&:hover]:bg-(--accent-subtle) not-pointer-coarse:[&:hover]:text-foreground'}`}
                     onClick={() =>
                       attempt(store, () =>
                         store.run('workspace.open', { kind })

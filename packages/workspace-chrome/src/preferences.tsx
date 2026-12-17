@@ -21,12 +21,37 @@ import {
   setTransient,
   type PaneProps,
   type SettingsSectionProps,
+  type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { OnboardingWizard } from './onboarding.tsx';
 import { SettingsWindow, SettingsGroup, SettingsRow } from './settings.tsx';
 import type { PreferencesOptions } from './settings-host.ts';
 import { attempt } from './panes.tsx';
+
+/** Keys intentionally discard async results, so host commands publish failures themselves. */
+function requestHost(
+  store: WorkspaceStore,
+  action: () => void | Promise<void>
+) {
+  setTransient(store, 'chrome', {
+    ...store.getState().transient.chrome,
+    error: null,
+  });
+  const failure = (error: unknown): never => {
+    setTransient(store, 'chrome', {
+      ...store.getState().transient.chrome,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  };
+  try {
+    const result = action();
+    return result instanceof Promise ? result.catch(failure) : result;
+  } catch (error) {
+    return failure(error);
+  }
+}
 
 function OnboardingPane({ store }: PaneProps) {
   const present = useIsPresent();
@@ -235,9 +260,13 @@ export function createPreferenceContributions(
         history: false,
         run(store, _args, { services }) {
           if (options.onboardingHost === 'main-window') {
-            if (!services.settingsHost?.openOnboarding)
-              throw new Error('The host cannot open setup in the main window.');
-            return services.settingsHost.openOnboarding();
+            return requestHost(store, () => {
+              if (!services.settingsHost?.openOnboarding)
+                throw new Error(
+                  'The host cannot open setup in the main window.'
+                );
+              return services.settingsHost.openOnboarding();
+            });
           }
           store.run('workspace.overlay', { kind: 'chrome.onboarding' });
         },
@@ -255,9 +284,11 @@ export function createPreferenceContributions(
           if (section && !store.registry.settingsSections.has(section))
             throw new Error(`There is no settings section "${section}".`);
           if (options.settingsHost === 'native') {
-            if (!services.settingsHost)
-              throw new Error('No native Settings host is configured.');
-            return services.settingsHost.openSettings({ section });
+            return requestHost(store, () => {
+              if (!services.settingsHost)
+                throw new Error('No native Settings host is configured.');
+              return services.settingsHost.openSettings({ section });
+            });
           }
           setTransient(store, 'chrome', {
             ...store.getState().transient.chrome,

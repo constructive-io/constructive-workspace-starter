@@ -41,6 +41,26 @@ const click = async (name: string) =>
   });
 
 describe('preferences commands', () => {
+  it('publishes native shortcut failures even when key dispatch discards the rejection, and clears them on retry', async () => {
+    const openSettings = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Window creation failed'))
+      .mockResolvedValue(undefined);
+    const workspace = createWorkspaceStore({
+      extensions: [createChrome({ settingsHost: 'native' })],
+      services: { settingsHost: { openSettings } },
+    });
+    dispatchKey(workspace, 'mod+,');
+    await vi.waitFor(() =>
+      expect(workspace.getState().transient.chrome?.error).toBe(
+        'Window creation failed'
+      )
+    );
+    dispatchKey(workspace, 'mod+,');
+    expect(workspace.getState().transient.chrome?.error).toBeNull();
+    expect(workspace.getState().overlay).toEqual([]);
+  });
+
   it('routes Settings to the configured native host without opening an overlay or sharing host config', async () => {
     const openSettings = vi.fn().mockResolvedValue(undefined);
     const workspace = createWorkspaceStore({

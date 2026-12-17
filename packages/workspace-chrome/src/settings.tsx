@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, Search, Settings2, X } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
@@ -21,14 +21,20 @@ export {
   SettingsRow,
   type SettingsRowProps,
 } from './preferences-ui.tsx';
+export type { SettingsHost, SettingsOpenRequest } from './settings-host.ts';
 
-export type SettingsWindowProps = {
+export type SettingsPanelProps = {
   store: WorkspaceStore;
   sections?: ReadonlyMap<string, SettingsSectionDefinition>;
   initialSection?: string;
+  /** Omit for a native window: the OS supplies its own close control. */
+  onClose?: () => void;
+  className?: string;
+};
+
+export type SettingsWindowProps = Omit<SettingsPanelProps, 'onClose'> & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  className?: string;
 };
 
 /** An in-app window: no popup permission, new browser tab, or host backend. */
@@ -48,20 +54,30 @@ export function SettingsWindow({
         bottomStickOnMobile={false}
         className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif] ${className ?? ''}`}
       >
-        <SettingsBody {...props} onClose={() => onOpenChange(false)} />
+        <DialogTitle className="sr-only">Settings</DialogTitle>
+        <DialogDescription className="sr-only">
+          Manage your workspace preferences.
+        </DialogDescription>
+        <SettingsPanel {...props} onClose={() => onOpenChange(false)} />
       </DialogPopup>
     </Dialog>
   );
 }
 
-function SettingsBody({
+/** Host-independent content for an OS window or the browser dialog. */
+export function SettingsPanel({
   store,
   sections = store.registry.settingsSections,
   initialSection,
   onClose,
-}: Omit<SettingsWindowProps, 'open' | 'onOpenChange'> & {
-  onClose: () => void;
-}) {
+  className,
+}: SettingsPanelProps) {
+  // Detached renderers have no workspace command line to display failures.
+  const error = useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().transient.chrome?.error,
+    () => store.getState().transient.chrome?.error
+  );
   const entries = ordered(sections);
   const first =
     initialSection && sections.has(initialSection)
@@ -114,29 +130,12 @@ function SettingsBody({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col sm:flex-row">
+    <div
+      className={`flex h-full min-h-0 flex-col bg-card text-foreground sm:flex-row ${className ?? ''}`}
+    >
       <aside className="flex shrink-0 flex-col border-b border-border/60 bg-sidebar sm:w-56 sm:border-e sm:border-b-0">
-        <div className="flex h-16 shrink-0 items-center gap-2 px-5">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label="Close settings"
-            className="group size-4 rounded-full border border-destructive/30 bg-destructive/80 hover:bg-destructive"
-          >
-            <X className="size-3 text-background opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
-          </Button>
-          <span
-            aria-hidden="true"
-            className="size-3.5 rounded-full border border-border bg-muted-foreground/20"
-          />
-          <span
-            aria-hidden="true"
-            className="size-3.5 rounded-full border border-border bg-muted-foreground/20"
-          />
-          <span className="ms-3 text-xs font-medium text-muted-foreground">
-            Settings
-          </span>
+        <div className="flex h-16 shrink-0 items-center px-5">
+          <span className="text-sm font-semibold">Settings</span>
         </div>
         <div className="relative mx-3 mb-3">
           <Search
@@ -225,21 +224,37 @@ function SettingsBody({
               <ChevronRight className="size-4" />
             </Button>
           </div>
-          <DialogTitle
+          <h2
             ref={heading}
             tabIndex={-1}
             className="min-w-0 flex-1 truncate pe-0 text-sm font-semibold outline-none [font-family:inherit]"
           >
             {current?.title ?? 'Settings'}
-          </DialogTitle>
+          </h2>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={onClose}
+              aria-label="Close settings"
+              className="size-7 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-3 sm:px-8 sm:pt-5">
-          <DialogDescription className="mb-5 max-w-lg text-xs leading-relaxed">
+          {typeof error === 'string' && error && (
+            <p role="alert" className="mb-4 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+          <p className="mb-5 max-w-lg text-xs leading-relaxed text-muted-foreground">
             {current?.description ??
               (entries.length
                 ? 'Choose how this workspace works for you.'
                 : 'Plugins can add settings to this workspace.')}
-          </DialogDescription>
+          </p>
           {entries.map(
             ([id, section]) =>
               (visited.has(id) || id === selectedId) && (

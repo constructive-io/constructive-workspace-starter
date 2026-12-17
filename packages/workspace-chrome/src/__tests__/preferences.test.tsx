@@ -9,10 +9,10 @@ import {
   dispatchKey,
   type OnboardingStepProps,
 } from '@constructive-workspace/core';
-import chrome from '../index.tsx';
+import chrome, { createChrome } from '../index.tsx';
 import { attempt, submit } from '../panes.tsx';
 import { OnboardingWizard } from '../onboarding.tsx';
-import { SettingsWindow } from '../settings.tsx';
+import { SettingsPanel, SettingsWindow } from '../settings.tsx';
 
 const store = () =>
   createWorkspaceStore({ extensions: [chrome], frame: 'chrome.bare' });
@@ -41,6 +41,98 @@ const click = async (name: string) =>
   });
 
 describe('preferences commands', () => {
+  it('publishes native shortcut failures even when key dispatch discards the rejection, and clears them on retry', async () => {
+    const openSettings = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Window creation failed'))
+      .mockResolvedValue(undefined);
+    const workspace = createWorkspaceStore({
+      extensions: [createChrome({ settingsHost: 'native' })],
+      services: { settingsHost: { openSettings } },
+    });
+    dispatchKey(workspace, 'mod+,');
+    await vi.waitFor(() =>
+      expect(workspace.getState().transient.chrome?.error).toBe(
+        'Window creation failed'
+      )
+    );
+    dispatchKey(workspace, 'mod+,');
+    expect(workspace.getState().transient.chrome?.error).toBeNull();
+    expect(workspace.getState().overlay).toEqual([]);
+  });
+
+  it('routes Settings to the configured native host without opening an overlay or sharing host config', async () => {
+    const openSettings = vi.fn().mockResolvedValue(undefined);
+    const workspace = createWorkspaceStore({
+      extensions: [createChrome({ settingsHost: 'native' })],
+      services: { settingsHost: { openSettings } },
+    });
+    await workspace.run('chrome.settings', { section: 'chrome.shortcuts' });
+    dispatchKey(workspace, 'mod+,');
+    expect(openSettings.mock.calls).toEqual([
+      [{ section: 'chrome.shortcuts' }],
+      [{ section: undefined }],
+    ]);
+    expect(workspace.getState().overlay).toEqual([]);
+    expect(
+      workspace.getState().transient.chrome?.settingsSection
+    ).toBeUndefined();
+    expect(() =>
+      workspace.run('chrome.settings', { section: 'missing' })
+    ).toThrow('There is no settings section');
+    expect(openSettings).toHaveBeenCalledTimes(2);
+    workspace.run('chrome.onboard');
+    expect(workspace.getState().overlay.at(-1)?.kind).toBe('chrome.onboarding');
+    const browser = store();
+    browser.run('chrome.settings');
+    expect(browser.getState().overlay.at(-1)?.kind).toBe('chrome.settings');
+    expect(openSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports rejected native window requests without silently falling back to an in-app dialog', async () => {
+    const workspace = createWorkspaceStore({
+      extensions: [
+        createChrome({
+          settingsHost: 'native',
+        }),
+      ],
+      services: {
+        settingsHost: {
+          openSettings: () => Promise.reject(new Error('Cannot open Settings')),
+        },
+      },
+    });
+    expect(
+      await attempt(workspace, () => workspace.run('chrome.settings'))
+    ).toBe(false);
+    expect(workspace.getState().transient.chrome?.error).toBe(
+      'Cannot open Settings'
+    );
+    expect(await submit(workspace, 'chrome.settings')).toBe(false);
+    expect(workspace.getState().transient.chrome?.error).toBe(
+      'Cannot open Settings'
+    );
+    expect(workspace.getState().overlay).toEqual([]);
+  });
+
+  it('refuses a native or main-window mode without its host service', () => {
+    const workspace = createWorkspaceStore({
+      extensions: [
+        createChrome({
+          settingsHost: 'native',
+          onboardingHost: 'main-window',
+        }),
+      ],
+    });
+    expect(() => workspace.run('chrome.settings')).toThrow(
+      'No native Settings host is configured.'
+    );
+    expect(() => workspace.run('chrome.onboard')).toThrow(
+      'The host cannot open setup in the main window.'
+    );
+    expect(workspace.getState().overlay).toEqual([]);
+  });
+
   it('preserves settings deep links and setup completion through command feedback', async () => {
     const workspace = store();
     await submit(workspace, 'chrome.settings chrome.shortcuts');
@@ -196,6 +288,60 @@ describe('onboarding', () => {
 });
 
 describe('settings', () => {
+  it.each(['missing', 'rejected'])(
+    'shows %s setup host errors inside a detached Settings panel',
+    async (failure) => {
+      const workspace = createWorkspaceStore({
+        extensions: [
+          createChrome({
+            settingsHost: 'native',
+            onboardingHost: 'main-window',
+          }),
+        ],
+        services: {
+          settingsHost: {
+            openSettings: vi.fn(),
+            ...(failure === 'rejected'
+              ? {
+                  openOnboarding: () =>
+                    Promise.reject(new Error('Cannot open setup')),
+                }
+              : {}),
+          },
+        },
+      });
+      await render(<SettingsPanel store={workspace} />);
+      await click('Open setup');
+      expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+        failure === 'missing'
+          ? 'The host cannot open setup in the main window.'
+          : 'Cannot open setup'
+      );
+      expect(workspace.getState().overlay).toEqual([]);
+    }
+  );
+
+  it('renders standalone content without dialog context or emulated window controls and forwards setup to the main app', async () => {
+    const openOnboarding = vi.fn().mockResolvedValue(undefined);
+    const workspace = createWorkspaceStore({
+      extensions: [
+        createChrome({ settingsHost: 'native', onboardingHost: 'main-window' }),
+      ],
+      services: { settingsHost: { openSettings: vi.fn(), openOnboarding } },
+    });
+    await render(<SettingsPanel store={workspace} />);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(button('Close settings')).toBeUndefined();
+    expect(document.querySelector('h2')?.textContent).toBe('General');
+    await click('Open setup');
+    expect(openOnboarding).toHaveBeenCalledOnce();
+    expect(workspace.getState().overlay).toEqual([]);
+    await click('Keyboard shortcuts');
+    expect(document.querySelector('h2')?.textContent).toBe(
+      'Keyboard shortcuts'
+    );
+  });
+
   it('shows plugin sections, preserves their drafts, and navigates history and search', async () => {
     function Models() {
       const [count, setCount] = useState(0);
@@ -234,7 +380,7 @@ describe('settings', () => {
     expect(button('Model draft 1').closest('[hidden]')).toBeNull();
     await click('Next settings section');
     expect(
-      document.querySelector('[data-slot="dialog-title"]')?.textContent
+      document.querySelector('h2:not([data-slot="dialog-title"])')?.textContent
     ).toBe('General');
     const input = document.querySelector<HTMLInputElement>(
       'input[aria-label="Search settings"]'

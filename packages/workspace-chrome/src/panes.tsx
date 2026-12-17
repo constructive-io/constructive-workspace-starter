@@ -99,14 +99,25 @@ function setCommandFeedback(store: WorkspaceStore, feedback: JsonObject) {
 
 // Runs something for the chrome and keeps what it said, or what went wrong,
 // where the command line shows it. Returns whether it worked.
-export function attempt(store: WorkspaceStore, action: () => unknown): boolean {
-  try {
-    const output = action();
+export function attempt(
+  store: WorkspaceStore,
+  action: () => unknown
+): boolean | Promise<boolean> {
+  const success = (output: unknown) => {
     setCommandFeedback(store, typeof output === 'string' ? { output } : {});
     return true;
-  } catch (error) {
+  };
+  const failure = (error: unknown) => {
     setCommandFeedback(store, { error: messageOf(error) });
     return false;
+  };
+  try {
+    const output = action();
+    return output instanceof Promise
+      ? output.then(success, failure)
+      : success(output);
+  } catch (error) {
+    return failure(error);
   }
 }
 
@@ -336,7 +347,9 @@ function TopBar({ store }: PaneProps) {
         label="Settings"
         side="bottom"
         className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
-        onClick={() => store.run('chrome.settings')}
+        onClick={() => {
+          void attempt(store, () => store.run('chrome.settings'));
+        }}
       >
         <Settings2 aria-hidden="true" className="size-3.5" />
       </TooltipIconButton>

@@ -268,6 +268,39 @@ describe('onboarding', () => {
 });
 
 describe('settings', () => {
+  it.each(['missing', 'rejected'])(
+    'shows %s setup host errors inside a detached Settings panel',
+    async (failure) => {
+      const workspace = createWorkspaceStore({
+        extensions: [
+          createChrome({
+            settingsHost: 'native',
+            onboardingHost: 'main-window',
+          }),
+        ],
+        services: {
+          settingsHost: {
+            openSettings: vi.fn(),
+            ...(failure === 'rejected'
+              ? {
+                  openOnboarding: () =>
+                    Promise.reject(new Error('Cannot open setup')),
+                }
+              : {}),
+          },
+        },
+      });
+      await render(<SettingsPanel store={workspace} />);
+      await click('Open setup');
+      expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+        failure === 'missing'
+          ? 'The host cannot open setup in the main window.'
+          : 'Cannot open setup'
+      );
+      expect(workspace.getState().overlay).toEqual([]);
+    }
+  );
+
   it('renders standalone content without dialog context or emulated window controls and forwards setup to the main app', async () => {
     const openOnboarding = vi.fn().mockResolvedValue(undefined);
     const workspace = createWorkspaceStore({

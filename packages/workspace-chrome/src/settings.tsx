@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, Search, Settings2, X } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
@@ -72,6 +72,12 @@ export function SettingsPanel({
   onClose,
   className,
 }: SettingsPanelProps) {
+  // Detached renderers have no workspace command line to display failures.
+  const error = useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().transient.chrome?.error,
+    () => store.getState().transient.chrome?.error
+  );
   const entries = ordered(sections);
   const first =
     initialSection && sections.has(initialSection)
@@ -238,6 +244,11 @@ export function SettingsPanel({
           )}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-3 sm:px-8 sm:pt-5">
+          {typeof error === 'string' && error && (
+            <p role="alert" className="mb-4 text-xs text-destructive">
+              {error}
+            </p>
+          )}
           <p className="mb-5 max-w-lg text-xs leading-relaxed text-muted-foreground">
             {current?.description ??
               (entries.length

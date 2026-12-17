@@ -12,6 +12,7 @@ import {
 
 import { PaneFrame, TabBar, hasSidebar, panes } from './panes.tsx';
 import { workspaceMotion } from './motion.tsx';
+import { preferenceContributions } from './preferences.tsx';
 
 export { attempt, submit } from './panes.tsx';
 
@@ -21,12 +22,15 @@ export { attempt, submit } from './panes.tsx';
 export default defineExtension({
   id: 'chrome',
   apiVersion: API_VERSION,
-  panes,
+  panes: { ...panes, ...preferenceContributions.panes },
+  onboardingSteps: preferenceContributions.onboardingSteps,
+  settingsSections: preferenceContributions.settingsSections,
   paneFrames: { default: PaneFrame, drawer: PaneFrame },
   motion: workspaceMotion,
   tabBar: TabBar,
   empty: 'chrome.empty',
   commands: {
+    ...preferenceContributions.commands,
     toggleSidebar: defineCommand({
       title: 'Toggle sidebar',
       history: false,
@@ -62,6 +66,7 @@ export default defineExtension({
     },
   },
   keys: [
+    { key: 'mod+,', command: 'chrome.settings' },
     { key: 'mod+\\', command: 'chrome.toggleSidebar' },
     {
       key: 'mod+k',

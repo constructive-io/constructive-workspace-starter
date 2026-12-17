@@ -218,6 +218,40 @@ export type KeyBinding = {
 
 // --- the extension -----------------------------------------------------------
 
+export type SettingsSectionProps = { store: WorkspaceStore };
+
+export type SettingsSectionDefinition = {
+  title: string;
+  description?: string;
+  icon?: ComponentType<{ className?: string }>;
+  group?: string;
+  keywords?: readonly string[];
+  order?: number;
+  Visual: ComponentType<SettingsSectionProps>;
+};
+
+export type OnboardingNavigation = {
+  disabled?: boolean;
+  nextLabel?: string;
+  // Return false to stay on this step. Rejections are shown by the wizard.
+  onNext?: () => void | boolean | Promise<void | boolean>;
+};
+
+export type OnboardingStepProps = SettingsSectionProps & {
+  // Set from an effect, not during render. The step stays mounted on Back.
+  setNavigation: (navigation: OnboardingNavigation) => void;
+};
+
+export type OnboardingStepDefinition = {
+  title: string;
+  description?: string;
+  icon?: ComponentType<{ className?: string }>;
+  order?: number;
+  optional?: boolean;
+  nextLabel?: string;
+  Visual: ComponentType<OnboardingStepProps>;
+};
+
 export type WorkspaceExtension = {
   // Namespaces everything the extension registers.
   id: string;
@@ -227,6 +261,10 @@ export type WorkspaceExtension = {
   commands?: { [name: string]: AnyCommand };
   layouts?: { [name: string]: LayoutDefinition };
   frames?: { [name: string]: FrameDefinition };
+  // Contributions are namespaced just like panes. Chrome supplies the UI;
+  // extensions own their forms, validation and persistence, including secrets.
+  onboardingSteps?: { [name: string]: OnboardingStepDefinition };
+  settingsSections?: { [name: string]: SettingsSectionDefinition };
   // Registered as `<category>:<name>`, from each node's definition.
   nodes?: readonly NodeType<any>[];
   // Registered under the bare name, so one extension can replace 'default'.

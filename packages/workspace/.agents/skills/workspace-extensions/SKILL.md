@@ -21,6 +21,8 @@ export default defineExtension({
   commands: {}, // registered as pricing.<name>
   layouts: {}, // registered as pricing.<name>
   frames: {}, // registered as pricing.<name>
+  onboardingSteps: {}, // ordered setup steps, registered as pricing.<name>
+  settingsSections: {}, // settings navigation, registered as pricing.<name>
   nodes: [], // registered as <category>:<name>
   paneFrames: {}, // registered under the bare name
   keys: [],

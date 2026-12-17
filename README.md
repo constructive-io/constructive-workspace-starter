@@ -207,6 +207,90 @@ hosts Blocks' `SheetStackProvider` for plugins that render nested Sheets.
 | `examples/terminal-drawer`       | A terminal in a bottom drawer: a hidden frame pane, a key that toggles it, and keys that work only while it is in use                                                                                                                                               |
 | `apps/shell`                     | The app                                                                                                                                                                                                                                                             |
 
+## Onboarding and settings
+
+The default chrome includes a blurred setup wizard and a separate, searchable
+settings window. Open **Settings** in the toolbar (Ctrl/⌘+,), choose **Open setup**
+under General, or run `chrome.onboard`. These are reusable UI, not an inference
+provider or credential store. Plugins add their own steps and settings:
+
+```tsx
+import { useEffect, useState } from 'react';
+import {
+  API_VERSION,
+  defineExtension,
+  type OnboardingStepProps,
+} from '@constructive-workspace/core';
+import {
+  SettingsGroup,
+  SettingsRow,
+} from '@constructive-workspace/chrome/settings';
+
+function ConnectStep({ setNavigation }: OnboardingStepProps) {
+  const [accepted, setAccepted] = useState(false);
+  useEffect(() => {
+    setNavigation({ disabled: !accepted });
+  }, [accepted, setNavigation]);
+  return (
+    <SettingsGroup>
+      <SettingsRow
+        title={<label htmlFor="example-ready">Ready to continue</label>}
+      >
+        <input
+          id="example-ready"
+          type="checkbox"
+          checked={accepted}
+          onChange={(event) => setAccepted(event.target.checked)}
+        />
+      </SettingsRow>
+    </SettingsGroup>
+  );
+}
+
+export default defineExtension({
+  id: 'example',
+  apiVersion: API_VERSION,
+  onboardingSteps: {
+    connect: { title: 'Connect your tools', order: 0, Visual: ConnectStep },
+  },
+  settingsSections: {
+    connections: {
+      title: 'Connections',
+      group: 'Tools',
+      keywords: ['providers', 'keys'],
+      Visual: () => (
+        <SettingsGroup>
+          <SettingsRow title="Your connection preferences go here" />
+        </SettingsGroup>
+      ),
+    },
+  },
+});
+```
+
+Steps and sections sort by ascending `order` (default 0), with registration order
+breaking ties. Built-in welcome and keyboard steps use -1000 and 1000. A step
+can be `optional` (enables Skip) or set `nextLabel`. Its `setNavigation` callback
+accepts `{disabled?, nextLabel?, onNext?}`: an async `onNext` is awaited with
+duplicate submissions blocked; return `false` to remain on the step, or throw a
+user-facing validation error. Visited forms stay mounted when navigating Back
+or between sections, and reset when the window closes.
+
+Use `store.run('chrome.settings', {section: 'example.connections'})` to open a
+specific section. For custom host wiring, import controlled `OnboardingWizard`
+from `@constructive-workspace/chrome/onboarding` or `SettingsWindow` from
+`@constructive-workspace/chrome/settings`. Both take `store`, `open`, and
+`onOpenChange`; the wizard also takes `onComplete`. They default to the store's
+registered contributions, or accept explicit `steps` / `sections` maps.
+`SettingsGroup`, `SettingsRow`, and selectable `OnboardingOption` are exported
+for plugins to reuse the same quiet, inset-row styling.
+
+The host decides when to show first-run setup and persists completion through
+its own storage. `chrome.completeOnboarding` sets only the ephemeral
+`transient.chrome.onboardingCompleted` flag and dismisses setup. The plugin owns
+credential storage and connection logic: **never put secrets in workspace state,
+pane context, transient state, or command arguments**.
+
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and where to put changes. The starter is released under the [MIT License](LICENSE); the [bundled fonts](apps/shell/src/fonts/README.md) have their own licenses.

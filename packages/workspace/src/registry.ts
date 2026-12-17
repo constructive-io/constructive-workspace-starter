@@ -8,6 +8,8 @@ import {
   type LayoutDefinition,
   type PaneDefinition,
   type PaneFrameProps,
+  type OnboardingStepDefinition,
+  type SettingsSectionDefinition,
   type TabsProps,
   type WorkspaceExtension,
   type WorkspaceMotion,
@@ -25,6 +27,8 @@ export type Registry = {
   readonly commandNames: ReadonlyMap<AnyCommand, string>;
   readonly layouts: ReadonlyMap<string, LayoutDefinition>;
   readonly frames: ReadonlyMap<string, FrameDefinition>;
+  readonly onboardingSteps: ReadonlyMap<string, OnboardingStepDefinition>;
+  readonly settingsSections: ReadonlyMap<string, SettingsSectionDefinition>;
   readonly nodes: ReadonlyMap<string, NodeType>;
   readonly paneFrames: ReadonlyMap<string, ComponentType<PaneFrameProps>>;
   readonly tabBar: ComponentType<TabsProps> | null;
@@ -50,7 +54,14 @@ function problem(
     return `It is built for workspace API ${extension.apiVersion}; this is API ${API_VERSION}.`;
   if (taken.ids.has(extension.id))
     return `There is already an extension "${extension.id}".`;
-  for (const group of ['panes', 'commands', 'layouts', 'frames'] as const)
+  for (const group of [
+    'panes',
+    'commands',
+    'layouts',
+    'frames',
+    'onboardingSteps',
+    'settingsSections',
+  ] as const)
     for (const name of Object.keys(extension[group] ?? {}))
       if (!NAME.test(name))
         return `"${name}" in ${group} is not a name: use letters, digits and dashes, with dots between parts.`;
@@ -80,6 +91,8 @@ export function createRegistry(
   const commandNames = new Map<AnyCommand, string>();
   const layouts = new Map<string, LayoutDefinition>();
   const frames = new Map<string, FrameDefinition>();
+  const onboardingSteps = new Map<string, OnboardingStepDefinition>();
+  const settingsSections = new Map<string, SettingsSectionDefinition>();
   const nodes = new Map<string, NodeType>();
   const paneFrames = new Map<string, ComponentType<PaneFrameProps>>();
   const keys: KeyBinding[] = [];
@@ -109,6 +122,12 @@ export function createRegistry(
       layouts.set(named(name), layout);
     for (const [name, frame] of Object.entries(extension.frames ?? {}))
       frames.set(named(name), frame);
+    for (const [name, step] of Object.entries(extension.onboardingSteps ?? {}))
+      onboardingSteps.set(named(name), step);
+    for (const [name, section] of Object.entries(
+      extension.settingsSections ?? {}
+    ))
+      settingsSections.set(named(name), section);
     for (const node of extension.nodes ?? [])
       nodes.set(nodeTypeId(node.definition), node);
     for (const [name, frame] of Object.entries(extension.paneFrames ?? {}))
@@ -126,6 +145,8 @@ export function createRegistry(
     commandNames,
     layouts,
     frames,
+    onboardingSteps,
+    settingsSections,
     nodes,
     paneFrames,
     tabBar,

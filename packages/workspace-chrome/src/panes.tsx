@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   PanelTop,
   Search,
+  Settings2,
   SquareTerminal,
   X,
 } from 'lucide-react';
@@ -83,9 +84,15 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 function setCommandFeedback(store: WorkspaceStore, feedback: JsonObject) {
-  const { sidebarCollapsed } = store.getState().transient.chrome ?? {};
+  // Preserve preferences, but consume command/palette feedback (including draft).
+  const { sidebarCollapsed, settingsSection, onboardingCompleted } =
+    store.getState().transient.chrome ?? {};
   setTransient(store, 'chrome', {
     ...(typeof sidebarCollapsed === 'boolean' ? { sidebarCollapsed } : {}),
+    ...(typeof settingsSection === 'string' ? { settingsSection } : {}),
+    ...(typeof onboardingCompleted === 'boolean'
+      ? { onboardingCompleted }
+      : {}),
     ...feedback,
   });
 }
@@ -325,6 +332,14 @@ function TopBar({ store }: PaneProps) {
             : 'h-4 w-px shrink-0 bg-sidebar-border'
         }
       />
+      <TooltipIconButton
+        label="Settings"
+        side="bottom"
+        className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+        onClick={() => store.run('chrome.settings')}
+      >
+        <Settings2 aria-hidden="true" className="size-3.5" />
+      </TooltipIconButton>
       <TooltipIconButton
         label="Commands"
         side="bottom"

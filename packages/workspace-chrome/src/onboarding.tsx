@@ -58,10 +58,11 @@ export function OnboardingWizard({
     >
       <DialogPortal>
         {/* Frost the real workspace into diffuse color, rather than revealing
-            individual controls or replacing the app with an opaque fill. */}
+            individual controls or replacing the app with an opaque fill.
+            Use the visual viewport even when the workspace overflows on mobile. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-content)] bg-background/15 backdrop-blur-3xl"
+          className="pointer-events-none fixed left-0 top-0 z-[var(--z-layer-modal-content)] h-dvh w-dvw bg-background/15 backdrop-blur-3xl"
         />
       </DialogPortal>
       <DialogPopup

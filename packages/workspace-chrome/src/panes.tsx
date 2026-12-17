@@ -84,9 +84,13 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 function setCommandFeedback(store: WorkspaceStore, feedback: JsonObject) {
-  const { sidebarCollapsed } = store.getState().transient.chrome ?? {};
+  const {
+    error: _error,
+    output: _output,
+    ...preferences
+  } = store.getState().transient.chrome ?? {};
   setTransient(store, 'chrome', {
-    ...(typeof sidebarCollapsed === 'boolean' ? { sidebarCollapsed } : {}),
+    ...preferences,
     ...feedback,
   });
 }

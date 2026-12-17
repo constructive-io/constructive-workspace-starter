@@ -10,6 +10,7 @@ import {
   type OnboardingStepProps,
 } from '@constructive-workspace/core';
 import chrome from '../index.tsx';
+import { attempt, submit } from '../panes.tsx';
 import { OnboardingWizard } from '../onboarding.tsx';
 import { SettingsWindow } from '../settings.tsx';
 
@@ -40,6 +41,32 @@ const click = async (name: string) =>
   });
 
 describe('preferences commands', () => {
+  it('preserves settings deep links and setup completion through command feedback', async () => {
+    const workspace = store();
+    await submit(workspace, 'chrome.settings chrome.shortcuts');
+    expect(workspace.getState().transient.chrome?.settingsSection).toBe(
+      'chrome.shortcuts'
+    );
+    workspace.run('workspace.dismiss');
+    workspace.run('chrome.onboard');
+    workspace.run('chrome.completeOnboarding');
+    await submit(workspace, 'not-a-command');
+    expect(workspace.getState().transient.chrome?.onboardingCompleted).toBe(
+      true
+    );
+    expect(workspace.getState().transient.chrome?.error).toBeDefined();
+    attempt(workspace, () => 'Ready');
+    expect(workspace.getState().transient.chrome?.onboardingCompleted).toBe(
+      true
+    );
+    expect(workspace.getState().transient.chrome?.settingsSection).toBe(
+      'chrome.shortcuts'
+    );
+    expect(workspace.getState().transient.chrome?.error).toBeUndefined();
+    expect(workspace.getState().transient.chrome?.output).toBe('Ready');
+    attempt(workspace, () => undefined);
+    expect(workspace.getState().transient.chrome?.output).toBeUndefined();
+  });
   it('opens settings by shortcut, validates deep links, and completes setup without undoing content', () => {
     const workspace = store();
     const content = workspace.getState().content;

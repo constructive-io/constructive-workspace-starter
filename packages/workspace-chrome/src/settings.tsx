@@ -46,7 +46,7 @@ export function SettingsWindow({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-background shadow-2xl outline-none [font-family:system-ui,sans-serif] ${className ?? ''}`}
+        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif] ${className ?? ''}`}
       >
         <SettingsBody {...props} onClose={() => onOpenChange(false)} />
       </DialogPopup>

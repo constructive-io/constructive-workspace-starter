@@ -60,7 +60,7 @@ export function OnboardingWizard({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-border/80 bg-background shadow-2xl outline-none [font-family:system-ui,sans-serif]"
+        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif]"
       >
         <WizardBody
           {...props}

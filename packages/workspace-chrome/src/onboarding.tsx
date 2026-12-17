@@ -14,6 +14,7 @@ import { Button } from '@constructive-io/ui/button';
 import {
   Dialog,
   DialogDescription,
+  DialogPortal,
   DialogPopup,
   DialogTitle,
 } from '@constructive-io/ui/dialog';
@@ -55,6 +56,14 @@ export function OnboardingWizard({
         onOpenChange(next);
       }}
     >
+      <DialogPortal>
+        {/* A uniform base under the blurred scrim prevents workspace controls
+            from becoming distracting silhouettes without unmounting them. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-backdrop)] bg-background"
+        />
+      </DialogPortal>
       <DialogPopup
         ref={popup}
         initialFocus={popup}

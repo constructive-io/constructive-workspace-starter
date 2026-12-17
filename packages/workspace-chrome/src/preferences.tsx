@@ -52,7 +52,7 @@ function SettingsPane({ store, pane }: PaneProps) {
     <SettingsWindow
       key={typeof section === 'string' ? section : ''}
       store={store}
-      className={backgrounded ? 'pointer-events-none blur-sm' : undefined}
+      className={backgrounded ? 'invisible pointer-events-none' : undefined}
       initialSection={typeof section === 'string' ? section : undefined}
       open={present}
       onOpenChange={(open) => {
@@ -64,23 +64,39 @@ function SettingsPane({ store, pane }: PaneProps) {
 
 function WelcomeStep() {
   return (
-    <SettingsGroup>
-      <SettingsRow
-        icon={Layers3}
-        title="Your tools, together"
-        description="Bring your work into one calm, connected space."
-      />
-      <SettingsRow
-        icon={LayoutTemplate}
-        title="A layout that fits your work"
-        description="Open panes side by side, switch layouts, and keep context close."
-      />
-      <SettingsRow
-        icon={SlidersHorizontal}
-        title="Make it your own"
-        description="Add plugins and revisit their preferences in Settings at any time."
-      />
-    </SettingsGroup>
+    <div className="space-y-5">
+      {[
+        {
+          icon: Layers3,
+          title: 'Your tools, together',
+          description: 'Keep everything you need in one place.',
+        },
+        {
+          icon: LayoutTemplate,
+          title: 'Room to work',
+          description: 'Arrange your tools side by side.',
+        },
+        {
+          icon: SlidersHorizontal,
+          title: 'Make it yours',
+          description: 'Add extensions. Adjust things in Settings.',
+        },
+      ].map(({ icon: Icon, title, description }) => (
+        <div key={title} className="flex items-start gap-4">
+          <Icon
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-primary"
+            strokeWidth={1.5}
+          />
+          <div>
+            <p className="text-[13px] font-medium">{title}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -127,7 +143,7 @@ function GeneralSettings({ store }: SettingsSectionProps) {
           description="Take another look around, or finish setting things up."
         >
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
             className="rounded-lg"
             onClick={() => store.run('chrome.onboard')}
@@ -156,16 +172,15 @@ export const preferenceContributions = defineExtension({
   apiVersion: API_VERSION,
   onboardingSteps: {
     welcome: {
-      title: 'Make room for your next idea',
-      description:
-        'A thoughtful space for your tools, your projects, and whatever comes next.',
+      title: 'Welcome to Workspace',
+      description: 'A place for your tools, projects, and ideas.',
       icon: Layers3,
       order: -1000,
       Visual: WelcomeStep,
     },
     shortcuts: {
-      title: 'A few keys to get around',
-      description: 'Less reaching for menus. More time in your flow.',
+      title: 'Keyboard shortcuts',
+      description: 'Your everyday actions, a little closer.',
       icon: Keyboard,
       order: 1000,
       Visual: Shortcuts,
@@ -174,7 +189,7 @@ export const preferenceContributions = defineExtension({
   settingsSections: {
     general: {
       title: 'General',
-      description: 'A few essentials to help you feel at home.',
+      description: 'Manage your workspace and extensions.',
       icon: Settings2,
       order: -1000,
       keywords: ['setup', 'onboarding', 'extensions', 'plugins'],

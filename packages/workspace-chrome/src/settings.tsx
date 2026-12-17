@@ -43,14 +43,10 @@ export function SettingsWindow({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
         ref={popup}
-        initialFocus={() =>
-          popup.current?.querySelector<HTMLElement>(
-            '[data-slot="dialog-title"]'
-          )
-        }
+        initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className={`fixed left-[50dvw] top-[50dvh] h-[min(700px,84dvh)] max-w-[min(64rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl bg-background shadow-2xl ${className ?? ''}`}
+        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif] ${className ?? ''}`}
       >
         <SettingsBody {...props} onClose={() => onOpenChange(false)} />
       </DialogPopup>
@@ -119,7 +115,7 @@ function SettingsBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col sm:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-border/60 bg-muted/60 sm:w-60 sm:border-e sm:border-b-0">
+      <aside className="flex shrink-0 flex-col border-b border-border/60 bg-muted/70 sm:w-56 sm:border-e sm:border-b-0">
         <div className="flex h-16 shrink-0 items-center gap-2 px-5">
           <Button
             variant="ghost"
@@ -152,7 +148,7 @@ function SettingsBody({
             placeholder="Search settings"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-9 rounded-xl border-border/50 bg-background ps-9 text-sm shadow-sm"
+            className="h-8 rounded-lg border-border/70 bg-background/80 ps-9 text-xs shadow-none"
           />
         </div>
         <nav
@@ -176,9 +172,11 @@ function SettingsBody({
                       variant="ghost"
                       aria-current={id === selectedId ? 'page' : undefined}
                       onClick={() => choose(id)}
-                      className={`h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm font-normal ${id === selectedId ? 'bg-foreground/8 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      className={`h-9 w-full justify-start gap-2 rounded-md px-2 text-[13px] font-normal ${id === selectedId ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'text-foreground/80 hover:text-foreground'}`}
                     >
-                      <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-background text-foreground shadow-xs">
+                      <span
+                        className={`grid size-6 shrink-0 place-items-center rounded-md ${id === selectedId ? 'text-primary-foreground' : 'bg-background text-primary'}`}
+                      >
                         <Icon className="size-3.5" />
                       </span>
                       <span className="truncate">{section.title}</span>
@@ -197,9 +195,9 @@ function SettingsBody({
           )}
         </nav>
       </aside>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="relative flex h-16 shrink-0 items-center gap-3 px-5 sm:px-7">
-          <div className="flex rounded-full border border-border/60 bg-muted/40 p-0.5">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-muted/25">
+        <header className="relative flex h-16 shrink-0 items-center gap-3 border-b border-border/60 bg-background/70 px-5 sm:px-7">
+          <div className="flex gap-0.5">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -230,16 +228,13 @@ function SettingsBody({
           <DialogTitle
             ref={heading}
             tabIndex={-1}
-            className="min-w-0 flex-1 truncate pe-0 text-base font-medium outline-none"
+            className="min-w-0 flex-1 truncate pe-0 text-sm font-semibold outline-none [font-family:inherit]"
           >
             {current?.title ?? 'Settings'}
           </DialogTitle>
-          <span className="hidden text-xs text-muted-foreground sm:block">
-            Your workspace, your way
-          </span>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-3 sm:px-8 sm:pt-5">
-          <DialogDescription className="mb-7 max-w-lg text-sm leading-relaxed">
+          <DialogDescription className="mb-5 max-w-lg text-xs leading-relaxed">
             {current?.description ??
               (entries.length
                 ? 'Choose how this workspace works for you.'

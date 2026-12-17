@@ -14,9 +14,12 @@ export function SettingsGroup({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3">
-      {title && <h3 className="px-1 text-sm font-medium">{title}</h3>}
-      <Card className="gap-0 overflow-hidden rounded-2xl border-border/60 bg-background py-0 shadow-none">
+    <section className="space-y-2">
+      {title && <h3 className="px-1 text-xs font-semibold">{title}</h3>}
+      <Card
+        variant="flat"
+        className="gap-0 overflow-hidden rounded-xl border-border/70 bg-background py-0"
+      >
         <div className="divide-y divide-border/60 px-4 sm:px-5">{children}</div>
       </Card>
     </section>
@@ -37,16 +40,16 @@ export function SettingsRow({
   children,
 }: SettingsRowProps) {
   return (
-    <div className="flex min-h-16 min-w-0 flex-wrap items-center gap-3 py-4">
+    <div className="flex min-h-14 min-w-0 flex-wrap items-center gap-3 py-3">
       {Icon && (
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-          <Icon className="size-[18px]" />
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary">
+          <Icon className="size-4" />
         </span>
       )}
       <div className="min-w-0 flex-1 text-left">
-        <div className="text-sm font-medium text-foreground">{title}</div>
+        <div className="text-[13px] font-medium text-foreground">{title}</div>
         {description && (
-          <div className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+          <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             {description}
           </div>
         )}

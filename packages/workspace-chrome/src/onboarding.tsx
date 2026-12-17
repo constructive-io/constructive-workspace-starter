@@ -8,12 +8,13 @@ import {
   type RefObject,
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, LoaderCircle, Sparkles } from 'lucide-react';
+import { LoaderCircle, Sparkles } from 'lucide-react';
 import { transitions } from '@constructive-io/ui';
 import { Button } from '@constructive-io/ui/button';
 import {
   Dialog,
   DialogDescription,
+  DialogPortal,
   DialogPopup,
   DialogTitle,
 } from '@constructive-io/ui/dialog';
@@ -55,16 +56,21 @@ export function OnboardingWizard({
         onOpenChange(next);
       }}
     >
+      <DialogPortal>
+        {/* Frost the real workspace into diffuse color, rather than revealing
+            individual controls or replacing the app with an opaque fill.
+            Use the visual viewport even when the workspace overflows on mobile. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed left-0 top-0 z-[var(--z-layer-modal-content)] h-dvh w-dvw bg-background/15 backdrop-blur-3xl"
+        />
+      </DialogPortal>
       <DialogPopup
         ref={popup}
-        initialFocus={() =>
-          popup.current?.querySelector<HTMLElement>(
-            '[data-slot="dialog-title"]'
-          )
-        }
+        initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed left-[50dvw] top-[50dvh] h-[min(680px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl bg-background shadow-2xl"
+        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif]"
       >
         <WizardBody
           {...props}
@@ -184,9 +190,9 @@ function WizardBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col" aria-busy={busy}>
-      <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 px-5 py-2 sm:px-8">
-        <span className="min-w-0 text-[10px] font-medium tracking-wide text-muted-foreground sm:text-xs">
-          WELCOME TO YOUR WORKSPACE
+      <div className="flex h-12 shrink-0 items-center justify-between gap-3 px-5">
+        <span className="text-xs font-medium text-muted-foreground">
+          Workspace setup
         </span>
         <Button
           variant="ghost"
@@ -198,30 +204,30 @@ function WizardBody({
           Set up later
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-12">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-7 sm:px-12">
         <motion.div
           key={id}
           initial={reduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : transitions.enterExit}
-          className="mx-auto flex max-w-xl flex-col items-center pt-4 text-center sm:pt-6"
+          className="mx-auto flex max-w-md flex-col items-center pt-4 text-center"
         >
-          <div className="mb-5 grid size-16 place-items-center rounded-[20px] border border-border/60 bg-muted/60 shadow-sm">
-            <Icon className="size-7 text-foreground" />
+          <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <Icon className="size-7 stroke-[1.5]" />
           </div>
           <DialogTitle
             ref={heading}
             tabIndex={-1}
-            className="pe-0 text-balance text-3xl font-semibold tracking-tight outline-none sm:text-[38px] sm:leading-tight"
+            className="pe-0 text-balance text-2xl font-semibold tracking-tight outline-none [font-family:inherit]"
           >
             {step.title}
           </DialogTitle>
-          <DialogDescription className="mt-3 max-w-md text-balance text-sm leading-relaxed sm:text-base">
+          <DialogDescription className="mt-2 max-w-xs text-balance text-[13px] leading-relaxed">
             {step.description ??
               'Make this workspace yours, one step at a time.'}
           </DialogDescription>
         </motion.div>
-        <div className="mx-auto mt-8 max-w-xl">
+        <div className="mx-auto mt-7 max-w-sm">
           {entries.map(
             ([stepId, definition], position) =>
               visited.has(stepId) && (
@@ -248,53 +254,47 @@ function WizardBody({
           </p>
         )}
       </div>
-      <footer className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 pb-6 pt-3 sm:px-8 sm:pb-7">
-        <div>
-          {index > 0 && (
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => move(index - 1)}
-              className="rounded-xl"
-            >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Back</span>
-            </Button>
-          )}
-        </div>
-        <div
+      <footer className="flex shrink-0 items-center gap-2 border-t border-border/70 bg-muted/30 px-5 py-4">
+        <span
           aria-label={`Step ${index + 1} of ${entries.length}`}
-          className="flex items-center gap-1.5"
+          className="me-auto text-[11px] tabular-nums text-muted-foreground"
         >
-          {entries.map(([stepId], position) => (
-            <span
-              key={stepId}
-              aria-hidden="true"
-              className={`h-1.5 rounded-full transition-[width] motion-reduce:transition-none ${position === index ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/20'}`}
-            />
-          ))}
-        </div>
+          {index + 1} of {entries.length}
+        </span>
+        {index > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => move(index - 1)}
+            className="rounded-lg px-4 text-xs"
+          >
+            Back
+          </Button>
+        )}
         <div className="flex justify-end gap-2">
           {step.optional && (
             <Button
               variant="ghost"
               disabled={busy}
               onClick={() => void advance(true)}
-              className="rounded-xl text-muted-foreground"
+              size="sm"
+              className="rounded-lg text-xs text-muted-foreground"
             >
               Skip
             </Button>
           )}
           <Button
+            size="sm"
+            wrap
             disabled={busy || nav?.disabled}
             onClick={() => void advance()}
-            className="rounded-xl bg-foreground px-4 text-background hover:bg-foreground/90 sm:px-5"
+            className="min-w-24 rounded-lg px-4 text-xs"
           >
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
             {nav?.nextLabel ??
               step.nextLabel ??
               (index === entries.length - 1 ? 'Open workspace' : 'Continue')}
-            {!busy && <ArrowRight className="size-4" />}
           </Button>
         </div>
       </footer>

@@ -61,7 +61,7 @@ export function OnboardingWizard({
             individual controls or replacing the app with an opaque fill. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed -inset-16 z-[var(--z-layer-modal-content)] bg-background/15 backdrop-blur-3xl"
+          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-content)] bg-background/15 backdrop-blur-3xl"
         />
       </DialogPortal>
       <DialogPopup

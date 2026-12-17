@@ -120,6 +120,25 @@ receive an explicit `steps` map; settings accepts `sections` and `initialSection
 `SettingsGroup`, `SettingsRow`, and `OnboardingOption` provide reusable form
 surfaces. Visited forms stay mounted (hidden and inert) until the window closes.
 
+The default Settings surface is an in-app dialog with a regular close button,
+never simulated OS traffic lights. A host can replace the default extension with
+`createChrome({settingsHost: 'native'})` from
+`@constructive-workspace/chrome`. Native mode passes `{section?}` to the host
+instead of opening an overlay; all command and shortcut entry points share this
+path, using the store's `services.settingsHost.openSettings` adapter. A missing
+native service is an error, not an in-app fallback. Replace the auto-discovered
+chrome extension, do not register it twice.
+`SettingsPanel` from `/settings` renders the same content without a Dialog or
+custom OS controls for a real native window. It takes `store`, `sections?`,
+`initialSection?`, `className?`, and optional `onClose` (omit for OS controls).
+The native host owns window creation, focus/reuse, theme and plugin-state sync,
+and forwarding section requests (mount/re-key the panel for a new request).
+Onboarding remains in the main app. A detached Settings renderer configures
+`createChrome({settingsHost: 'native', onboardingHost: 'main-window'})` and
+`services.settingsHost.openOnboarding` to ask its host to focus the main window
+and run `chrome.onboard` there. The starter does not ship an Electron
+runtime or preload. See the root README for wiring and host responsibilities.
+
 Do not put credentials in pane context, transient state, command arguments, or
 core state. The plugin owns form state, validation and secure persistence. The
 host owns first-run policy and durable completion; the default completion only

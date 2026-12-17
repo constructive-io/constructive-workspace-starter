@@ -25,6 +25,8 @@ import {
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { OnboardingWizard } from './onboarding.tsx';
 import { SettingsWindow, SettingsGroup, SettingsRow } from './settings.tsx';
+import type { PreferencesOptions } from './settings-host.ts';
+import { attempt } from './panes.tsx';
 
 function OnboardingPane({ store }: PaneProps) {
   const present = useIsPresent();
@@ -148,7 +150,9 @@ function GeneralSettings({ store }: SettingsSectionProps) {
             variant="outline"
             size="sm"
             className="rounded-lg"
-            onClick={() => store.run('chrome.onboard')}
+            onClick={() => {
+              void attempt(store, () => store.run('chrome.onboard'));
+            }}
           >
             Open setup
             <ArrowUpRight className="size-3.5" />
@@ -169,97 +173,113 @@ function GeneralSettings({ store }: SettingsSectionProps) {
 }
 
 /** Kept separate so hosts can register only their own setup and settings. */
-export const preferenceContributions = defineExtension({
-  id: 'chrome',
-  apiVersion: API_VERSION,
-  onboardingSteps: {
-    welcome: {
-      title: 'Welcome to Workspace',
-      description: 'A place for your tools, projects, and ideas.',
-      icon: Layers3,
-      order: -1000,
-      Visual: WelcomeStep,
-    },
-    shortcuts: {
-      title: 'Keyboard shortcuts',
-      description: 'Your everyday actions, a little closer.',
-      icon: Keyboard,
-      order: 1000,
-      Visual: Shortcuts,
-    },
-  },
-  settingsSections: {
-    general: {
-      title: 'General',
-      description: 'Manage your workspace and extensions.',
-      icon: Settings2,
-      order: -1000,
-      keywords: ['setup', 'onboarding', 'extensions', 'plugins'],
-      Visual: GeneralSettings,
-    },
-    shortcuts: {
-      title: 'Keyboard shortcuts',
-      description: 'Small shortcuts for a smoother day.',
-      icon: Keyboard,
-      order: 1000,
-      keywords: ['keys', 'commands', 'sidebar'],
-      Visual: Shortcuts,
-    },
-  },
-  panes: {
-    onboarding: {
-      title: 'Workspace setup',
-      Visual: OnboardingPane,
-      frame: 'none',
-      internal: true,
-      single: true,
-    },
-    settings: {
-      title: 'Settings',
-      Visual: SettingsPane,
-      frame: 'none',
-      internal: true,
-      single: true,
-    },
-  },
-  commands: {
-    onboard: defineCommand({
-      title: 'Set up workspace',
-      history: false,
-      run(store) {
-        store.run('workspace.overlay', { kind: 'chrome.onboarding' });
+export function createPreferenceContributions(
+  options: PreferencesOptions = {}
+) {
+  return defineExtension({
+    id: 'chrome',
+    apiVersion: API_VERSION,
+    onboardingSteps: {
+      welcome: {
+        title: 'Welcome to Workspace',
+        description: 'A place for your tools, projects, and ideas.',
+        icon: Layers3,
+        order: -1000,
+        Visual: WelcomeStep,
       },
-    }),
-    settings: defineCommand({
-      title: 'Open settings',
-      history: false,
-      args: {
-        section: arg
-          .string()
-          .optional()
-          .options((store) => [...store.registry.settingsSections.keys()]),
+      shortcuts: {
+        title: 'Keyboard shortcuts',
+        description: 'Your everyday actions, a little closer.',
+        icon: Keyboard,
+        order: 1000,
+        Visual: Shortcuts,
       },
-      run(store, { section }) {
-        if (section && !store.registry.settingsSections.has(section))
-          throw new Error(`There is no settings section "${section}".`);
-        setTransient(store, 'chrome', {
-          ...store.getState().transient.chrome,
-          settingsSection: section ?? null,
-        });
-        store.run('workspace.overlay', { kind: 'chrome.settings' });
+    },
+    settingsSections: {
+      general: {
+        title: 'General',
+        description: 'Manage your workspace and extensions.',
+        icon: Settings2,
+        order: -1000,
+        keywords: ['setup', 'onboarding', 'extensions', 'plugins'],
+        Visual: GeneralSettings,
       },
-    }),
-    completeOnboarding: defineCommand({
-      title: 'Finish workspace setup',
-      history: false,
-      internal: true,
-      run(store) {
-        setTransient(store, 'chrome', {
-          ...store.getState().transient.chrome,
-          onboardingCompleted: true,
-        });
-        store.run('workspace.dismiss');
+      shortcuts: {
+        title: 'Keyboard shortcuts',
+        description: 'Small shortcuts for a smoother day.',
+        icon: Keyboard,
+        order: 1000,
+        keywords: ['keys', 'commands', 'sidebar'],
+        Visual: Shortcuts,
       },
-    }),
-  },
-});
+    },
+    panes: {
+      onboarding: {
+        title: 'Workspace setup',
+        Visual: OnboardingPane,
+        frame: 'none',
+        internal: true,
+        single: true,
+      },
+      settings: {
+        title: 'Settings',
+        Visual: SettingsPane,
+        frame: 'none',
+        internal: true,
+        single: true,
+      },
+    },
+    commands: {
+      onboard: defineCommand({
+        title: 'Set up workspace',
+        history: false,
+        run(store, _args, { services }) {
+          if (options.onboardingHost === 'main-window') {
+            if (!services.settingsHost?.openOnboarding)
+              throw new Error('The host cannot open setup in the main window.');
+            return services.settingsHost.openOnboarding();
+          }
+          store.run('workspace.overlay', { kind: 'chrome.onboarding' });
+        },
+      }),
+      settings: defineCommand({
+        title: 'Open settings',
+        history: false,
+        args: {
+          section: arg
+            .string()
+            .optional()
+            .options((store) => [...store.registry.settingsSections.keys()]),
+        },
+        run(store, { section }, { services }) {
+          if (section && !store.registry.settingsSections.has(section))
+            throw new Error(`There is no settings section "${section}".`);
+          if (options.settingsHost === 'native') {
+            if (!services.settingsHost)
+              throw new Error('No native Settings host is configured.');
+            return services.settingsHost.openSettings({ section });
+          }
+          setTransient(store, 'chrome', {
+            ...store.getState().transient.chrome,
+            settingsSection: section ?? null,
+          });
+          store.run('workspace.overlay', { kind: 'chrome.settings' });
+        },
+      }),
+      completeOnboarding: defineCommand({
+        title: 'Finish workspace setup',
+        history: false,
+        internal: true,
+        run(store) {
+          setTransient(store, 'chrome', {
+            ...store.getState().transient.chrome,
+            onboardingCompleted: true,
+          });
+          store.run('workspace.dismiss');
+        },
+      }),
+    },
+  });
+}
+
+export const preferenceContributions = createPreferenceContributions();

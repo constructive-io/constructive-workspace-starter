@@ -285,6 +285,77 @@ registered contributions, or accept explicit `steps` / `sections` maps.
 `SettingsGroup`, `SettingsRow`, and selectable `OnboardingOption` are exported
 for plugins to reuse the same quiet, inset-row styling.
 
+### Browser and native Settings hosts
+
+The default `chrome` extension opens Settings **inside the app**, with a regular
+close button. It does not imitate macOS traffic lights. Onboarding stays in the
+app with its frosted workspace backdrop.
+
+An Electron host can replace the default extension with `createChrome(options)`:
+
+```tsx
+import {
+  createChrome,
+  type SettingsHost,
+} from '@constructive-workspace/chrome';
+
+// `desktop` is a narrow bridge supplied by your own Electron preload.
+const settingsHost: SettingsHost = {
+  openSettings: (request) => desktop.openSettings(request),
+};
+const hostChrome = createChrome({ settingsHost: 'native' });
+const store = createWorkspaceStore({
+  // Replace, rather than append to, the auto-discovered default chrome.
+  extensions: extensions.map((extension) =>
+    extension.id === 'chrome' ? hostChrome : extension
+  ),
+  services: { settingsHost },
+});
+```
+
+The `settingsHost` option defaults to `'in-app'`. In native mode, all
+`chrome.settings` entry points (including the keyboard shortcut and section
+deep links) call `context.services.settingsHost.openSettings({section?})` instead
+of creating an overlay. Native mode without that service is an error.
+Unknown sections are rejected before calling the host; errors are not converted
+into a fake native-looking dialog. Only the section ID crosses this boundary,
+not the store, registered components, credentials, or form drafts.
+
+Render the same content inside the native Settings window with `SettingsPanel`
+from `@constructive-workspace/chrome/settings`. It has no Dialog dependency or
+custom window controls, and accepts `store`, `initialSection?`, `sections?`, and
+`className?`. Wrap it in the usual Workspace/Blocks providers and give its root
+a bounded height (for example, `h-dvh`). The native renderer loads the same plugin
+contributions and theme as the main renderer; it does **not** serialize a store
+through IPC. To request onboarding from that detached renderer, configure its
+chrome with:
+
+```tsx
+const settingsChrome = createChrome({
+  settingsHost: 'native',
+  onboardingHost: 'main-window',
+});
+// Supply this renderer's bridge through its store's services as well.
+const settingsServices = {
+  settingsHost: {
+    openSettings: (request) => desktop.openSettings(request),
+    openOnboarding: () => desktop.openMainOnboarding(),
+  },
+} satisfies { settingsHost: SettingsHost };
+```
+
+The Electron host owns real `BrowserWindow` creation, native title-bar controls,
+single-window reuse/focus, forwarding section requests to the Settings renderer,
+and closing/focusing windows when `openMainOnboarding()` asks the main renderer
+to run `chrome.onboard`. Mount/re-key `SettingsPanel` for a new section request;
+simply focusing the existing window can preserve its drafts. Keep the bridge
+allowlisted, with context isolation and no renderer Node integration. Plugins
+remain responsible for their preference storage and cross-window updates.
+
+This starter provides the host contract and standalone UI, **not an Electron
+runtime or preload implementation**. No user-agent sniffing, browser popups,
+or Electron imports are needed by the web bundle.
+
 The host decides when to show first-run setup and persists completion through
 its own storage. `chrome.completeOnboarding` sets only the ephemeral
 `transient.chrome.onboardingCompleted` flag and dismisses setup. The plugin owns

@@ -156,6 +156,8 @@ it('hands a required-argument command to the command line after the palette clos
     });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(commandLine.value).toBe('workspace.open ');
+    // A consumed handoff must clear so the same command can be selected again.
+    expect(store.getState().transient.chrome?.draft).toBeUndefined();
     expect(document.activeElement).toBe(commandLine);
   } finally {
     await act(() => root.unmount());

@@ -84,13 +84,15 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 function setCommandFeedback(store: WorkspaceStore, feedback: JsonObject) {
-  const {
-    error: _error,
-    output: _output,
-    ...preferences
-  } = store.getState().transient.chrome ?? {};
+  // Preserve preferences, but consume command/palette feedback (including draft).
+  const { sidebarCollapsed, settingsSection, onboardingCompleted } =
+    store.getState().transient.chrome ?? {};
   setTransient(store, 'chrome', {
-    ...preferences,
+    ...(typeof sidebarCollapsed === 'boolean' ? { sidebarCollapsed } : {}),
+    ...(typeof settingsSection === 'string' ? { settingsSection } : {}),
+    ...(typeof onboardingCompleted === 'boolean'
+      ? { onboardingCompleted }
+      : {}),
     ...feedback,
   });
 }

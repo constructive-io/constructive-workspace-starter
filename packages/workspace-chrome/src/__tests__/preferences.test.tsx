@@ -117,8 +117,10 @@ describe('onboarding', () => {
       />
     );
     // Opening setup must not autofocus an action and show a default-button ring.
-    expect(document.activeElement).toBe(
-      document.querySelector('[role="dialog"]')
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        document.querySelector('[role="dialog"]')
+      )
     );
     await click('Draft 0');
     await click('Continue');

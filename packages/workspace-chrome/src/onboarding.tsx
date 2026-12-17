@@ -57,11 +57,11 @@ export function OnboardingWizard({
       }}
     >
       <DialogPortal>
-        {/* Paint above the blur scrims, immediately below the popup viewport,
-            so even overflowing high-contrast content cannot show through. */}
+        {/* Frost the real workspace into diffuse color, rather than revealing
+            individual controls or replacing the app with an opaque fill. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-content)] bg-[color-mix(in_srgb,var(--background)_68%,black)]"
+          className="pointer-events-none fixed -inset-16 z-[var(--z-layer-modal-content)] bg-background/15 backdrop-blur-3xl"
         />
       </DialogPortal>
       <DialogPopup

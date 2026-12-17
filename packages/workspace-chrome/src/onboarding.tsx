@@ -57,11 +57,11 @@ export function OnboardingWizard({
       }}
     >
       <DialogPortal>
-        {/* Overscan the uniform base so the blurred scrim cannot sample
-            overflowing workspace controls at viewport edges. */}
+        {/* Paint above the blur scrims, immediately below the popup viewport,
+            so even overflowing high-contrast content cannot show through. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed -inset-32 z-[var(--z-layer-modal-backdrop)] bg-background"
+          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-content)] bg-[color-mix(in_srgb,var(--background)_68%,black)]"
         />
       </DialogPortal>
       <DialogPopup

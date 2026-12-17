@@ -57,11 +57,11 @@ export function OnboardingWizard({
       }}
     >
       <DialogPortal>
-        {/* A uniform base under the blurred scrim prevents workspace controls
-            from becoming distracting silhouettes without unmounting them. */}
+        {/* Overscan the uniform base so the blurred scrim cannot sample
+            overflowing workspace controls at viewport edges. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[var(--z-layer-modal-backdrop)] bg-background"
+          className="pointer-events-none fixed -inset-32 z-[var(--z-layer-modal-backdrop)] bg-background"
         />
       </DialogPortal>
       <DialogPopup

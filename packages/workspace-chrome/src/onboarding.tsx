@@ -70,7 +70,7 @@ export function OnboardingWizard({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif]"
+        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-border/80 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif]"
       >
         <WizardBody
           {...props}
@@ -190,7 +190,7 @@ function WizardBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col" aria-busy={busy}>
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 px-5">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-3 px-5 sm:px-6">
         <span className="text-xs font-medium text-muted-foreground">
           Workspace setup
         </span>
@@ -212,7 +212,7 @@ function WizardBody({
           transition={reduced ? { duration: 0 } : transitions.enterExit}
           className="mx-auto flex max-w-md flex-col items-center pt-4 text-center"
         >
-          <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
             <Icon className="size-7 stroke-[1.5]" />
           </div>
           <DialogTitle
@@ -254,13 +254,24 @@ function WizardBody({
           </p>
         )}
       </div>
-      <footer className="flex shrink-0 items-center gap-2 border-t border-border/70 bg-muted/30 px-5 py-4">
-        <span
-          aria-label={`Step ${index + 1} of ${entries.length}`}
-          className="me-auto text-[11px] tabular-nums text-muted-foreground"
-        >
-          {index + 1} of {entries.length}
-        </span>
+      <footer className="flex shrink-0 items-center gap-2 border-t border-border/70 bg-muted/30 px-5 py-4 sm:px-6">
+        <div className="me-auto flex flex-col gap-1.5">
+          <span
+            aria-label={`Step ${index + 1} of ${entries.length}`}
+            className="text-[11px] tabular-nums text-muted-foreground"
+          >
+            {index + 1} of {entries.length}
+          </span>
+          <div
+            aria-hidden="true"
+            className="h-0.5 w-12 overflow-hidden rounded-full bg-primary/15"
+          >
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${((index + 1) / entries.length) * 100}%` }}
+            />
+          </div>
+        </div>
         {index > 0 && (
           <Button
             variant="outline"

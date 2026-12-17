@@ -46,7 +46,7 @@ export function SettingsWindow({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-background shadow-2xl outline-none [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif] ${className ?? ''}`}
+        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif] ${className ?? ''}`}
       >
         <SettingsBody {...props} onClose={() => onOpenChange(false)} />
       </DialogPopup>
@@ -115,7 +115,7 @@ function SettingsBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col sm:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-border/60 bg-muted/70 sm:w-56 sm:border-e sm:border-b-0">
+      <aside className="flex shrink-0 flex-col border-b border-border/60 bg-sidebar sm:w-56 sm:border-e sm:border-b-0">
         <div className="flex h-16 shrink-0 items-center gap-2 px-5">
           <Button
             variant="ghost"
@@ -172,10 +172,10 @@ function SettingsBody({
                       variant="ghost"
                       aria-current={id === selectedId ? 'page' : undefined}
                       onClick={() => choose(id)}
-                      className={`h-9 w-full justify-start gap-2 rounded-md px-2 text-[13px] font-normal ${id === selectedId ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'text-foreground/80 hover:text-foreground'}`}
+                      className={`h-9 w-full justify-start gap-2 rounded-lg px-2 text-[13px] ${id === selectedId ? 'bg-primary/12 font-medium text-foreground hover:bg-primary/16' : 'font-normal text-foreground/80 hover:text-foreground'}`}
                     >
                       <span
-                        className={`grid size-6 shrink-0 place-items-center rounded-md ${id === selectedId ? 'text-primary-foreground' : 'bg-background text-primary'}`}
+                        className={`grid size-6 shrink-0 place-items-center rounded-md ${id === selectedId ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'}`}
                       >
                         <Icon className="size-3.5" />
                       </span>

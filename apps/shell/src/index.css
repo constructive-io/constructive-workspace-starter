@@ -51,7 +51,8 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.226 0 0);
   --primary: oklch(0.6869 0.1758 245.843);
-  --primary-foreground: oklch(1 0 0);
+  /* Ink keeps small action labels legible on Constructive's bright brand blue. */
+  --primary-foreground: oklch(0.226 0 0);
   --secondary: oklch(0.289 0 0);
   --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.97 0 0);
@@ -97,7 +98,7 @@
   --popover: oklch(0.26 0 0);
   --popover-foreground: oklch(0.946 0 0);
   --primary: oklch(0.6869 0.1758 245.843);
-  --primary-foreground: oklch(1 0 0);
+  --primary-foreground: oklch(0.226 0 0);
   --secondary: oklch(0.301 0 0);
   --secondary-foreground: oklch(0.946 0 0);
   --muted: oklch(0.26 0 0);

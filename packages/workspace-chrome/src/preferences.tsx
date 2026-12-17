@@ -82,12 +82,14 @@ function WelcomeStep() {
           description: 'Add extensions. Adjust things in Settings.',
         },
       ].map(({ icon: Icon, title, description }) => (
-        <div key={title} className="flex items-start gap-4">
-          <Icon
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-primary"
-            strokeWidth={1.5}
-          />
+        <div key={title} className="flex items-center gap-3.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/8 text-primary">
+            <Icon
+              aria-hidden="true"
+              className="size-[18px]"
+              strokeWidth={1.5}
+            />
+          </span>
           <div>
             <p className="text-[13px] font-medium">{title}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

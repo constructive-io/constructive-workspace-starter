@@ -99,6 +99,33 @@ The default chrome's `drawer` frame animates a fixed-height pane in a column wit
 
 Do not add markup to `<Workspace>` or special-case a pane kind in the core. If chrome needs something the tree cannot express, extend the model for every pane.
 
+## Onboarding and settings
+
+The default chrome registers `chrome.onboard` (setup wizard) and
+`chrome.settings` (settings window, also Ctrl/⌘+,). Plugins contribute
+`onboardingSteps` and `settingsSections` records through `defineExtension`;
+their keys are namespaced like panes. Both have `title`, `description?`,
+`icon?`, `order?` (ascending, default 0), and `Visual`. Settings sections
+also have `group?` and searchable `keywords?`; their Visual receives `{store}`.
+Onboarding steps can be `optional` and customize `nextLabel`; their Visual
+receives `{store, setNavigation}`. Call `setNavigation` from an effect with
+`{disabled?, nextLabel?, onNext?}`. Async `onNext` is awaited; return false
+to stay, or throw a user-facing error. Only optional steps offer Skip.
+
+Open a section with `store.run('chrome.settings', {section: 'plugin.models'})`.
+`OnboardingWizard` and `SettingsWindow` are also controlled components exported
+from `@constructive-workspace/chrome/onboarding` and `/settings`; both receive
+`store`, `open`, and `onOpenChange`. The wizard takes `onComplete`, and can
+receive an explicit `steps` map; settings accepts `sections` and `initialSection`.
+`SettingsGroup`, `SettingsRow`, and `OnboardingOption` provide reusable form
+surfaces. Visited forms stay mounted (hidden and inert) until the window closes.
+
+Do not put credentials in pane context, transient state, command arguments, or
+core state. The plugin owns form state, validation and secure persistence. The
+host owns first-run policy and durable completion; the default completion only
+sets `transient.chrome.onboardingCompleted` for this store and dismisses setup.
+See the root README's onboarding example.
+
 ## Styling
 
 The shell loads Tailwind v4 and the Constructive Blocks theme in `apps/shell/src/index.css`. Use public `@constructive-io/ui` imports, including `@constructive-io/ui/workspace-kit` for surfaces, and semantic Tailwind utilities such as `bg-card` and `text-muted-foreground` instead of fixed colors. Declare Blocks as a dependency of the extension that imports it. When adding a new extension outside the shell's existing Tailwind sources, add its source to the shell's `@source` list so the build generates its utilities. The core handles only the layout and stays unstyled.

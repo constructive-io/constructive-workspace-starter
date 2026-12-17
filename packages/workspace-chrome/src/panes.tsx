@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   PanelTop,
   Search,
+  Settings2,
   SquareTerminal,
   X,
 } from 'lucide-react';
@@ -325,6 +326,14 @@ function TopBar({ store }: PaneProps) {
             : 'h-4 w-px shrink-0 bg-sidebar-border'
         }
       />
+      <TooltipIconButton
+        label="Settings"
+        side="bottom"
+        className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+        onClick={() => store.run('chrome.settings')}
+      >
+        <Settings2 aria-hidden="true" className="size-3.5" />
+      </TooltipIconButton>
       <TooltipIconButton
         label="Commands"
         side="bottom"

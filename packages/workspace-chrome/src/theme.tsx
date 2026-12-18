@@ -86,9 +86,10 @@ export function ContrastSurface({
     <span
       {...props}
       ref={element}
-      style={{ ...style, backgroundColor: background, color: foreground }}
+      style={{ ...style, backgroundColor: background }}
     >
-      {children}
+      {/* Keep currentColor backgrounds tied to the host, not their own contrast result. */}
+      <span style={{ display: 'contents', color: foreground }}>{children}</span>
     </span>
   );
 }

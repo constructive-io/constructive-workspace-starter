@@ -133,6 +133,10 @@ CSS variables, modern colors, theme attribute/style changes, system color-scheme
 changes, and alpha over solid ancestor colors are supported. Images, gradients,
 blending, and ancestor opacity are not sampled. `--icon-accent` controls the
 default selected tile independently from `--primary-foreground` on buttons.
+The wizard uses `--primary-strong` / `--primary-strong-foreground` (falling back
+to the primary pair) for white labels on a sufficiently deep brand-blue action.
+Keep its hero mark distinct from feature icons and avoid excess space before
+the centered action.
 
 The default Settings surface is an in-app dialog with a regular close button,
 never simulated OS traffic lights. A host can replace the default extension with

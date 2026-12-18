@@ -71,7 +71,7 @@ export function OnboardingWizard({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed left-[50dvw] top-[50dvh] h-[min(600px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif]"
+        className="fixed left-[50dvw] top-[50dvh] h-[min(540px,calc(100dvh-3rem))] max-w-[min(38rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif]"
       >
         <WizardBody
           {...props}
@@ -202,7 +202,7 @@ function WizardBody({
           Set up later
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-7 sm:px-12">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 sm:px-12">
         <motion.div
           key={id}
           initial={reduced ? false : { opacity: 0, y: 8 }}
@@ -281,7 +281,7 @@ function WizardBody({
             wrap
             disabled={busy || nav?.disabled}
             onClick={() => void advance()}
-            className="min-h-9 min-w-28 max-w-[50dvw] rounded-lg px-5 text-xs"
+            className="min-h-9 min-w-28 max-w-[50dvw] rounded-lg bg-[var(--primary-strong,var(--primary))] px-5 text-xs text-[color:var(--primary-strong-foreground,var(--primary-foreground))] hover:bg-[color-mix(in_oklab,var(--primary-strong,var(--primary)),black_8%)]"
           >
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
             {nav?.nextLabel ??

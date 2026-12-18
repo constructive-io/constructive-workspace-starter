@@ -3,6 +3,7 @@
 import { useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
+  Blocks,
   Keyboard,
   Layers3,
   LayoutTemplate,
@@ -206,7 +207,7 @@ export function createPreferenceContributions(
       welcome: {
         title: 'Welcome to Workspace',
         description: 'A place for your tools, projects, and ideas.',
-        icon: Layers3,
+        icon: Blocks,
         order: -1000,
         Visual: WelcomeStep,
       },

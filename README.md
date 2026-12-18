@@ -326,10 +326,11 @@ surfaces; images, gradients, blending, and ancestor opacity are not sampled.
 The exported `contrastingForeground([red, green, blue])` helper takes opaque
 sRGB bytes and returns the higher-contrast `#ffffff` or `#000000`.
 
-The shell's `--icon-accent` is a deeper Constructive blue for white-on-blue
-Settings tiles. It is separate from `--primary-foreground`, preserving the
-readability of small button labels on the brighter brand blue. Selected-row
-labels still use the theme's foreground over the pale tint. Other hosts can
+The shell's `--primary-strong` / `--primary-strong-foreground` pair gives the
+wizard a deeper Constructive blue with white action labels. `--icon-accent`
+defaults to that same blue for Settings tiles. These are separate from
+`--primary-foreground`, preserving readable labels on brighter surfaces.
+Selected-row labels still use the theme's foreground over the pale tint. Hosts can
 override `--icon-accent`; the icon foreground follows automatically.
 
 ### Browser and native Settings hosts

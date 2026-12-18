@@ -119,6 +119,20 @@ from `@constructive-workspace/chrome/onboarding` and `/settings`; both receive
 receive an explicit `steps` map; settings accepts `sections` and `initialSection`.
 `SettingsGroup`, `SettingsRow`, and `OnboardingOption` provide reusable form
 surfaces. Visited forms stay mounted (hidden and inert) until the window closes.
+Keep default feature icons neutral and untiled, and content groups divider-free.
+The wizard centers its main action above quiet dots, without numeric progress or
+a separate footer bar. Selected navigation retains its solid brand accent.
+
+Both contributions accept `iconBackground?: string`, a solid CSS color or
+variable. Settings icon tiles and optional onboarding hero tiles automatically
+choose white/black by WCAG contrast. The reusable `ContrastSurface` and
+`contrastingForeground` helper export from `@constructive-workspace/chrome/theme`.
+Use `<ContrastSurface background="var(--plugin-accent)">` for custom plugin icons
+or labels; children inherit the foreground, so do not hard-code their color.
+CSS variables, modern colors, theme attribute/style changes, system color-scheme
+changes, and alpha over solid ancestor colors are supported. Images, gradients,
+blending, and ancestor opacity are not sampled. `--icon-accent` controls the
+default selected tile independently from `--primary-foreground` on buttons.
 
 The default Settings surface is an in-app dialog with a regular close button,
 never simulated OS traffic lights. A host can replace the default extension with

@@ -288,6 +288,30 @@ describe('onboarding', () => {
 });
 
 describe('settings', () => {
+  it('uses a plugin-provided icon background without a foreground choice', async () => {
+    const workspace = createWorkspaceStore({
+      extensions: [
+        chrome,
+        defineExtension({
+          id: 'colored',
+          apiVersion: API_VERSION,
+          settingsSections: {
+            tools: {
+              title: 'Colored tools',
+              iconBackground: '#7134c7',
+              Visual: () => <p>Tools</p>,
+            },
+          },
+        }),
+      ],
+    });
+    await render(
+      <SettingsPanel store={workspace} initialSection="colored.tools" />
+    );
+    const tile = button('Colored tools').querySelector('span');
+    expect(tile?.style.backgroundColor).toBe('rgb(113, 52, 199)');
+  });
+
   it.each(['missing', 'rejected'])(
     'shows %s setup host errors inside a detached Settings panel',
     async (failure) => {

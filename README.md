@@ -283,7 +283,54 @@ from `@constructive-workspace/chrome/onboarding` or `SettingsWindow` from
 `onOpenChange`; the wizard also takes `onComplete`. They default to the store's
 registered contributions, or accept explicit `steps` / `sections` maps.
 `SettingsGroup`, `SettingsRow`, and selectable `OnboardingOption` are exported
-for plugins to reuse the same quiet, inset-row styling.
+for plugins to reuse the same quiet, divider-free styling. Default feature icons
+are neutral and untiled; the wizard has a centered action above quiet step dots,
+without a separate footer bar. Solid color remains reserved for actions,
+selected navigation, and explicitly colored plugin icon surfaces.
+
+### Automatic icon contrast
+
+Settings sections and onboarding steps accept `iconBackground`, a solid CSS
+color such as `#7134c7`, `oklch(...)`, or `var(--provider-accent)`. Chrome picks
+white or black for the icon using relative luminance and WCAG contrast—not an
+arbitrary brightness cutoff. Plugin authors supply only the background:
+
+```tsx
+settingsSections: {
+  connections: {
+    title: 'Connections',
+    icon: Cable,
+    iconBackground: 'var(--provider-accent)',
+    Visual: ConnectionSettings,
+  },
+}
+```
+
+Custom plugin UI can use the same behavior:
+
+```tsx
+import { ContrastSurface } from '@constructive-workspace/chrome/theme';
+
+<ContrastSurface
+  background="var(--provider-accent)"
+  className="grid size-8 place-items-center rounded-lg"
+>
+  <Cable aria-hidden="true" className="size-4" />
+</ContrastSurface>;
+```
+
+The browser resolves CSS variables and modern color syntax, composites alpha
+over ancestor background colors, and updates the foreground when ancestor
+theme attributes/styles or the system color scheme change. Use solid-color
+surfaces; images, gradients, blending, and ancestor opacity are not sampled.
+The exported `contrastingForeground([red, green, blue])` helper takes opaque
+sRGB bytes and returns the higher-contrast `#ffffff` or `#000000`.
+
+The shell's `--icon-accent` is a deeper Constructive blue for white-on-blue
+Settings tiles. It is separate from `--primary-foreground`, preserving the
+readability of small button labels on the brighter brand blue. Selected-row
+labels still use the theme's foreground over the pale tint. Other hosts can
+override `--icon-accent`; the icon foreground follows automatically.
 
 ### Browser and native Settings hosts
 

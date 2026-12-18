@@ -224,6 +224,8 @@ export type SettingsSectionDefinition = {
   title: string;
   description?: string;
   icon?: ComponentType<{ className?: string }>;
+  /** Solid CSS color for the icon tile. Chrome chooses a contrasting foreground. */
+  iconBackground?: string;
   group?: string;
   keywords?: readonly string[];
   order?: number;
@@ -246,6 +248,8 @@ export type OnboardingStepDefinition = {
   title: string;
   description?: string;
   icon?: ComponentType<{ className?: string }>;
+  /** Optional solid hero-tile color. Chrome chooses a contrasting foreground. */
+  iconBackground?: string;
   order?: number;
   optional?: boolean;
   nextLabel?: string;

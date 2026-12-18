@@ -15,6 +15,7 @@ import type {
   WorkspaceStore,
 } from '@constructive-workspace/core';
 import { ordered } from './preferences-ui.tsx';
+import { ContrastSurface } from './theme.tsx';
 
 export {
   SettingsGroup,
@@ -52,7 +53,7 @@ export function SettingsWindow({
         initialFocus={popup}
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-border/80 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif] ${className ?? ''}`}
+        className={`fixed left-[50dvw] top-[50dvh] h-[min(640px,84dvh)] max-w-[min(56rem,calc(100dvw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-0 bg-card shadow-2xl outline-none [font-family:system-ui,sans-serif] ${className ?? ''}`}
       >
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <DialogDescription className="sr-only">
@@ -133,7 +134,7 @@ export function SettingsPanel({
     <div
       className={`flex h-full min-h-0 flex-col bg-card text-foreground sm:flex-row ${className ?? ''}`}
     >
-      <aside className="flex shrink-0 flex-col border-b border-border/60 bg-sidebar sm:w-56 sm:border-e sm:border-b-0">
+      <aside className="flex shrink-0 flex-col bg-sidebar sm:w-56">
         <div className="flex h-16 shrink-0 items-center px-5">
           <span className="text-sm font-semibold">Settings</span>
         </div>
@@ -173,11 +174,23 @@ export function SettingsPanel({
                       onClick={() => choose(id)}
                       className={`h-9 w-full justify-start gap-2 rounded-lg px-2 text-[13px] ${id === selectedId ? 'bg-primary/12 font-medium text-foreground hover:bg-primary/16' : 'font-normal text-foreground/80 hover:text-foreground'}`}
                     >
-                      <span
-                        className={`grid size-6 shrink-0 place-items-center rounded-md ${id === selectedId ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'}`}
-                      >
-                        <Icon className="size-3.5" />
-                      </span>
+                      {id === selectedId || section.iconBackground ? (
+                        <ContrastSurface
+                          background={
+                            section.iconBackground ??
+                            (id === selectedId
+                              ? 'var(--icon-accent, var(--primary))'
+                              : 'var(--background)')
+                          }
+                          className="grid size-6 shrink-0 place-items-center rounded-md"
+                        >
+                          <Icon className="size-3.5" />
+                        </ContrastSurface>
+                      ) : (
+                        <span className="grid size-6 shrink-0 place-items-center text-muted-foreground">
+                          <Icon className="size-3.5" />
+                        </span>
+                      )}
                       <span className="truncate">{section.title}</span>
                     </Button>
                   );
@@ -194,8 +207,8 @@ export function SettingsPanel({
           )}
         </nav>
       </aside>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-muted/25">
-        <header className="relative flex h-16 shrink-0 items-center gap-3 border-b border-border/60 bg-background/70 px-5 sm:px-7">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
+        <header className="relative flex h-16 shrink-0 items-center gap-3 px-5 sm:px-7">
           <div className="flex gap-0.5">
             <Button
               variant="ghost"

@@ -202,7 +202,7 @@ function WizardBody({
           Set up later
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 sm:px-12">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 sm:px-12">
         <motion.div
           key={id}
           initial={reduced ? false : { opacity: 0, y: 8 }}

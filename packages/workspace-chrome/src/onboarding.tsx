@@ -311,7 +311,7 @@ function WizardBody({
             <span
               key={stepId}
               aria-hidden="true"
-              className={`size-1.5 rounded-full ${position === index ? 'bg-primary' : 'bg-muted-foreground/25'}`}
+              className={`size-1.5 rounded-full forced-colors:border forced-colors:border-[CanvasText] forced-colors:[forced-color-adjust:none] ${position === index ? 'bg-primary forced-colors:bg-[CanvasText]' : 'bg-muted-foreground/25 forced-colors:bg-[Canvas]'}`}
             />
           ))}
         </div>

@@ -2,10 +2,9 @@
 
 import type { ComponentType, ReactNode } from 'react';
 import { Button } from '@constructive-io/ui/button';
-import { Card } from '@constructive-io/ui/card';
 import { Check } from 'lucide-react';
 
-/** A quiet, inset group shared by onboarding and settings forms. */
+/** A quiet, divider-free group shared by onboarding and settings forms. */
 export function SettingsGroup({
   title,
   children,
@@ -15,13 +14,10 @@ export function SettingsGroup({
 }) {
   return (
     <section className="space-y-2">
-      {title && <h3 className="px-1 text-xs font-semibold">{title}</h3>}
-      <Card
-        variant="flat"
-        className="gap-0 overflow-hidden rounded-xl border-border/70 bg-background py-0"
-      >
-        <div className="divide-y divide-border/60 px-4 sm:px-5">{children}</div>
-      </Card>
+      {title && (
+        <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>
+      )}
+      <div className="space-y-1">{children}</div>
     </section>
   );
 }
@@ -42,9 +38,7 @@ export function SettingsRow({
   return (
     <div className="flex min-h-14 min-w-0 flex-wrap items-center gap-3 py-3">
       {Icon && (
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary">
-          <Icon className="size-4" />
-        </span>
+        <Icon className="size-5 shrink-0 text-foreground/80 stroke-[1.5]" />
       )}
       <div className="min-w-0 flex-1 text-left">
         <div className="text-[13px] font-medium text-foreground">{title}</div>

@@ -17,6 +17,7 @@
     "./drawers": "./src/drawers.tsx",
     "./onboarding": "./src/onboarding.tsx",
     "./settings": "./src/settings.tsx",
+    "./theme": "./src/theme.tsx",
     "./progressive-card-stack": "./src/progressive-card-stack.tsx"
   },
   "constructive": {

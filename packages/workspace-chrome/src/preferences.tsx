@@ -3,6 +3,7 @@
 import { useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
+  Blocks,
   Keyboard,
   Layers3,
   LayoutTemplate,
@@ -91,7 +92,7 @@ function SettingsPane({ store, pane }: PaneProps) {
 
 function WelcomeStep() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {[
         {
           icon: Layers3,
@@ -109,17 +110,15 @@ function WelcomeStep() {
           description: 'Add extensions. Adjust things in Settings.',
         },
       ].map(({ icon: Icon, title, description }) => (
-        <div key={title} className="flex items-center gap-3.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/8 text-primary">
-            <Icon
-              aria-hidden="true"
-              className="size-[18px]"
-              strokeWidth={1.5}
-            />
-          </span>
+        <div key={title} className="flex items-center gap-5">
+          <Icon
+            aria-hidden="true"
+            className="size-6 shrink-0 text-foreground"
+            strokeWidth={1.5}
+          />
           <div>
-            <p className="text-[13px] font-medium">{title}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="text-[14px] font-medium">{title}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
               {description}
             </p>
           </div>
@@ -172,7 +171,7 @@ function GeneralSettings({ store }: SettingsSectionProps) {
           description="Take another look around, or finish setting things up."
         >
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="rounded-lg"
             onClick={() => {
@@ -208,7 +207,7 @@ export function createPreferenceContributions(
       welcome: {
         title: 'Welcome to Workspace',
         description: 'A place for your tools, projects, and ideas.',
-        icon: Layers3,
+        icon: Blocks,
         order: -1000,
         Visual: WelcomeStep,
       },

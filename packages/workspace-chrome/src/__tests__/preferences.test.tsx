@@ -13,6 +13,7 @@ import chrome, { createChrome } from '../index.tsx';
 import { attempt, submit } from '../panes.tsx';
 import { OnboardingWizard } from '../onboarding.tsx';
 import { SettingsPanel, SettingsWindow } from '../settings.tsx';
+import { ContrastSurface } from '../theme.tsx';
 
 const store = () =>
   createWorkspaceStore({ extensions: [chrome], frame: 'chrome.bare' });
@@ -20,6 +21,7 @@ const roots: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) await act(() => root.unmount());
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 async function render(ui: React.ReactNode) {
@@ -39,6 +41,29 @@ const click = async (name: string) =>
   act(async () => {
     button(name).click();
   });
+
+it('keeps currentColor backgrounds independent of their contrasting icon color', async () => {
+  vi.stubGlobal('CanvasRenderingContext2D', class {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    fillRect: vi.fn(),
+    getImageData: () => ({ data: [113, 52, 199, 255] }),
+  } as unknown as CanvasRenderingContext2D);
+  vi.stubGlobal('matchMedia', () => ({
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  await render(
+    <div style={{ color: 'rgb(113, 52, 199)' }}>
+      <ContrastSurface background="currentColor" data-testid="tile">
+        <svg data-testid="glyph" />
+      </ContrastSurface>
+    </div>
+  );
+  const tile = document.querySelector<HTMLElement>('[data-testid="tile"]')!;
+  const glyph = document.querySelector('[data-testid="glyph"]')!;
+  expect(getComputedStyle(tile).color).toBe('rgb(113, 52, 199)');
+  expect(getComputedStyle(glyph).color).toBe('rgb(255, 255, 255)');
+});
 
 describe('preferences commands', () => {
   it('publishes native shortcut failures even when key dispatch discards the rejection, and clears them on retry', async () => {
@@ -288,6 +313,30 @@ describe('onboarding', () => {
 });
 
 describe('settings', () => {
+  it('uses a plugin-provided icon background without a foreground choice', async () => {
+    const workspace = createWorkspaceStore({
+      extensions: [
+        chrome,
+        defineExtension({
+          id: 'colored',
+          apiVersion: API_VERSION,
+          settingsSections: {
+            tools: {
+              title: 'Colored tools',
+              iconBackground: '#7134c7',
+              Visual: () => <p>Tools</p>,
+            },
+          },
+        }),
+      ],
+    });
+    await render(
+      <SettingsPanel store={workspace} initialSection="colored.tools" />
+    );
+    const tile = button('Colored tools').querySelector('span');
+    expect(tile?.style.backgroundColor).toBe('rgb(113, 52, 199)');
+  });
+
   it.each(['missing', 'rejected'])(
     'shows %s setup host errors inside a detached Settings panel',
     async (failure) => {

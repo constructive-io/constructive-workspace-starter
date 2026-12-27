@@ -4,9 +4,122 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentPropsWithoutRef,
   type CSSProperties,
 } from 'react';
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+const DEFAULT_THEME_STORAGE_KEY = 'constructive-workspace:theme-mode';
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
+
+function readStoredTheme(storageKey = DEFAULT_THEME_STORAGE_KEY): ThemeMode {
+  try {
+    if (typeof localStorage === 'undefined') return 'system';
+    const raw = localStorage.getItem(storageKey);
+    return isThemeMode(raw) ? raw : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+let currentThemeMode: ThemeMode = readStoredTheme();
+const themeListeners = new Set<() => void>();
+
+function notifyThemeListeners() {
+  for (const listener of themeListeners) listener();
+}
+
+export function readThemeMode(storageKey = DEFAULT_THEME_STORAGE_KEY): ThemeMode {
+  if (storageKey === DEFAULT_THEME_STORAGE_KEY) return currentThemeMode;
+  return readStoredTheme(storageKey);
+}
+
+export function resolveDarkMode(mode: ThemeMode): boolean {
+  if (mode === 'dark') return true;
+  if (mode === 'light') return false;
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+export function applyThemeMode(mode: ThemeMode): boolean {
+  const dark = resolveDarkMode(mode);
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', dark);
+  }
+  return dark;
+}
+
+export function setThemeMode(
+  mode: ThemeMode,
+  storageKey = DEFAULT_THEME_STORAGE_KEY
+): void {
+  if (storageKey === DEFAULT_THEME_STORAGE_KEY) {
+    currentThemeMode = mode;
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (mode === 'system') localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, mode);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+  applyThemeMode(mode);
+  notifyThemeListeners();
+}
+
+export function subscribeThemeMode(listener: () => void): () => void {
+  themeListeners.add(listener);
+  return () => themeListeners.delete(listener);
+}
+
+/** Applies the persisted theme mode and tracks OS color-scheme changes. */
+export function initThemeMode(
+  storageKey = DEFAULT_THEME_STORAGE_KEY
+): () => void {
+  currentThemeMode = readStoredTheme(storageKey);
+  applyThemeMode(currentThemeMode);
+  const scheme =
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+  const onSchemeChange = () => {
+    if (currentThemeMode === 'system') applyThemeMode('system');
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== storageKey) return;
+    currentThemeMode = readStoredTheme(storageKey);
+    applyThemeMode(currentThemeMode);
+    notifyThemeListeners();
+  };
+  scheme?.addEventListener('change', onSchemeChange);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', onStorage);
+  }
+  return () => {
+    scheme?.removeEventListener('change', onSchemeChange);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', onStorage);
+    }
+  };
+}
+
+export function useThemeMode(): {
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
+} {
+  const themeMode = useSyncExternalStore(
+    subscribeThemeMode,
+    () => currentThemeMode,
+    () => 'system' as ThemeMode
+  );
+  return { themeMode, setThemeMode };
+}
 
 /** Choose the higher WCAG contrast of white and black for opaque sRGB bytes. */
 export function contrastingForeground(

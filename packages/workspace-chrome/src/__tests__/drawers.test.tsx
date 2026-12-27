@@ -72,7 +72,10 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
     id: 'demo',
     apiVersion: API_VERSION,
     panes: {
-      sheet: definePane({ title: 'Sheet', Visual: () => <div>Grid</div> }),
+      sheet: definePane({
+        title: 'Sheet',
+        Visual: () => <button type="button">Grid</button>,
+      }),
       files: definePane({ title: 'Files', Visual: Launch }),
     },
   });
@@ -84,12 +87,17 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const click = async (label: string) =>
-    act(() =>
-      [...host.querySelectorAll('button')]
-        .find((button) => button.textContent === label)!
-        .click()
-    );
+  const button = (label: string) =>
+    [...host.querySelectorAll('button')].find(
+      (node) => node.textContent === label
+    )!;
+  const click = async (label: string) => act(() => button(label).click());
+  const mouseDown = async (label: string) =>
+    act(() => {
+      button(label).dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true })
+      );
+    });
 
   try {
     await act(() => root.render(<SheetsWorkspace store={store} />));
@@ -105,6 +113,11 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
     expect(() => store.run('workspace.close', { id: 'files' })).toThrow(
       '"files" cannot be closed.'
     );
+
+    await mouseDown('Browse');
+    expect(store.getState().focus).toBe('files');
+    await mouseDown('Grid');
+    expect(store.getState().focus).toBe('sheet');
 
     await click('Browse');
     await click('Inspect file');

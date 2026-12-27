@@ -10,7 +10,13 @@ import {
   setTransient,
 } from '@constructive-workspace/core';
 
-import { PaneFrame, TabBar, hasSidebar, panes } from './panes.tsx';
+import {
+  HeaderlessPaneFrame,
+  PaneFrame,
+  TabBar,
+  hasSidebar,
+  panes,
+} from './panes.tsx';
 import { workspaceMotion } from './motion.tsx';
 import { createPreferenceContributions } from './preferences.tsx';
 import type { PreferencesOptions } from './settings-host.ts';
@@ -30,7 +36,11 @@ export function createChrome(options: ChromeOptions = {}) {
     panes: { ...panes, ...preferenceContributions.panes },
     onboardingSteps: preferenceContributions.onboardingSteps,
     settingsSections: preferenceContributions.settingsSections,
-    paneFrames: { default: PaneFrame, drawer: PaneFrame },
+    paneFrames: {
+      default: PaneFrame,
+      drawer: PaneFrame,
+      headerless: HeaderlessPaneFrame,
+    },
     motion: workspaceMotion,
     tabBar: TabBar,
     empty: 'chrome.empty',

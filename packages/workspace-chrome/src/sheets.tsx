@@ -41,7 +41,7 @@ export function createSheetsWorkspaceStore({
   files,
   ...options
 }: SheetsWorkspaceOptions): WorkspaceStore {
-  const main = { frame: 'none', closeable: false, ...sheet };
+  const main = { frame: 'headerless', closeable: false, ...sheet };
   const preset = defineExtension({
     id: 'sheets-preset',
     apiVersion: API_VERSION,
@@ -53,7 +53,7 @@ export function createSheetsWorkspaceStore({
             ? row(
                 { ...main, size: main.size ?? flex(4) },
                 {
-                  frame: 'none',
+                  frame: 'headerless',
                   closeable: false,
                   size: flex(),
                   targetable: false,

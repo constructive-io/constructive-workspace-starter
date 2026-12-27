@@ -52,7 +52,13 @@ export function createSheetsWorkspaceStore({
           files
             ? row(
                 { ...main, size: main.size ?? flex(4) },
-                { size: flex(), targetable: false, ...files }
+                {
+                  frame: 'none',
+                  closeable: false,
+                  size: flex(),
+                  targetable: false,
+                  ...files,
+                }
               )
             : main,
       },

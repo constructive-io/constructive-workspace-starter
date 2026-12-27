@@ -79,7 +79,7 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
   const store = createSheetsWorkspaceStore({
     extensions: [chrome, demo],
     sheet: pane('demo.sheet', { id: 'sheet' }),
-    files: pane('demo.files'),
+    files: pane('demo.files', { id: 'files' }),
   });
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
@@ -94,7 +94,7 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
   try {
     await act(() => root.render(<SheetsWorkspace store={store} />));
     expect(host.textContent).toContain('Grid');
-    expect(host.querySelector('h2')?.textContent).toBe('Files');
+    expect(host.querySelector('h2')).toBeNull();
     expect(
       host.querySelector('aside[aria-label="Workspace sidebar"]')
     ).toBeNull();
@@ -102,6 +102,9 @@ it('keeps a sheet as the main pane while the file browser opens stacked peek dra
     expect(host.querySelector('[aria-label="Command line"]')).toBeNull();
     expect(store.getState().active).toBe('sheet');
     expect(store.getState().target).toBe('sheet');
+    expect(() => store.run('workspace.close', { id: 'files' })).toThrow(
+      '"files" cannot be closed.'
+    );
 
     await click('Browse');
     await click('Inspect file');

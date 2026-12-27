@@ -200,8 +200,8 @@ hosts Blocks' `SheetStackProvider` for plugins that render nested Sheets.
 
 Use the sheets preset with the chrome extension and your app's registered
 panes. The sheet fills the workspace (or gets most of the width with an optional
-file browser beside it). There's no sidebar, workspace toolbar, command line,
-or pane header around the sheet.
+file browser beside it). By default, there's no sidebar, workspace toolbar,
+command line, or pane header. Neither pane can be closed by default.
 
 ```tsx
 import extensions from 'virtual:workspace-extensions';

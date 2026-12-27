@@ -96,6 +96,7 @@ export function FloatingWindow({
   const state = useFloatingWindow(store);
   const open = isFloatingCardOpen(state);
   const pinned = isFloatingPinnedShown(state);
+  const dockable = canDock && Boolean(onDock);
   const cardRef = useRef<HTMLDivElement>(null);
   const [dragDelta, setDragDelta] = useState<{ x: number; y: number } | null>(
     null
@@ -107,29 +108,52 @@ export function FloatingWindow({
     active: boolean;
     overDock: boolean;
   } | null>(null);
-  const [anchorPos, setAnchorPos] = useState<{ right: number; top: number }>({
+  const [anchorPos, setAnchorPos] = useState<{
+    right: number;
+    top?: number;
+    bottom?: number;
+  }>({
     right: 16,
     top: 52,
   });
 
-  // Measure anchor when opening so the floating card appears neatly beneath its trigger.
+  // Measure anchor when opening, flipping above the trigger if it sits near the bottom edge.
   useLayoutEffect(() => {
     if (!open || !anchorRef?.current) return;
     const rect = anchorRef.current.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
-    const right = Math.max(12, Math.round(window.innerWidth - rect.right));
-    const top = Math.max(12, Math.round(rect.bottom + 8));
-    setAnchorPos({ right, top });
+    const cardWidth = Math.min(384, Math.max(240, window.innerWidth - 24));
+    const right = Math.max(
+      12,
+      Math.min(
+        window.innerWidth - cardWidth - 12,
+        Math.round(window.innerWidth - rect.right)
+      )
+    );
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    if (spaceBelow < 300 && spaceAbove > spaceBelow) {
+      setAnchorPos({
+        right,
+        bottom: Math.max(12, Math.round(window.innerHeight - rect.top + 8)),
+      });
+    } else {
+      setAnchorPos({
+        right,
+        top: Math.max(12, Math.round(rect.bottom + 8)),
+      });
+    }
   }, [open, anchorRef]);
 
   // Outside click closes popover mode, never pinned mode.
   useEffect(() => {
     if (!open || pinned) return;
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
+      const target = event.target as HTMLElement | null;
       if (!target) return;
       if (cardRef.current?.contains(target)) return;
       if (anchorRef?.current?.contains(target)) return;
+      if (target.closest?.('[data-floating-trigger="true"]')) return;
       store.closePopover();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -158,10 +182,11 @@ export function FloatingWindow({
   }, [open, pinned, store]);
 
   const handleDock = useCallback(() => {
+    if (!dockable || !onDock) return;
     const from = rectOf(cardRef.current);
+    onDock();
     store.dock(from);
-    onDock?.();
-  }, [store, onDock]);
+  }, [dockable, onDock, store]);
 
   const onHeaderPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -190,7 +215,7 @@ export function FloatingWindow({
     }
     setDragDelta({ x: dx, y: dy });
     const overDock =
-      canDock &&
+      dockable &&
       state.roomFits &&
       event.clientX >= window.innerWidth - dockZoneWidth;
     if (overDock !== drag.overDock) {
@@ -210,7 +235,7 @@ export function FloatingWindow({
     setDragDelta(null);
     store.setDropping(false);
     if (cancelled || !wasActive) return;
-    if (wasOverDock && canDock) {
+    if (wasOverDock && dockable) {
       handleDock();
       return;
     }
@@ -241,7 +266,12 @@ export function FloatingWindow({
             data-floating-mode={state.mode}
             style={{
               right: `${anchorPos.right}px`,
-              top: `${anchorPos.top}px`,
+              ...(anchorPos.top !== undefined
+                ? { top: `${anchorPos.top}px` }
+                : {}),
+              ...(anchorPos.bottom !== undefined
+                ? { bottom: `${anchorPos.bottom}px` }
+                : {}),
               transform:
                 tx !== 0 || ty !== 0
                   ? `translate3d(${tx}px, ${ty}px, 0)`
@@ -289,7 +319,7 @@ export function FloatingWindow({
                     <Pin className="size-3.5" />
                   )}
                 </Button>
-                {canDock && state.roomFits && (
+                {dockable && state.roomFits && (
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -402,6 +432,10 @@ export type FloatingWindowTriggerProps = {
   icon?: ComponentType<{ className?: string }>;
   badge?: number | string;
   buttonRef?: React.RefObject<HTMLButtonElement | null>;
+  /** Invoked when toggling a docked window back open into the workspace. */
+  onDock?: () => void;
+  /** Invoked when toggling an already-docked workspace pane closed/undocked. */
+  onUndock?: () => void;
   className?: string;
 };
 
@@ -412,19 +446,39 @@ export function FloatingWindowTrigger({
   icon: Icon = PictureInPicture2,
   badge,
   buttonRef,
+  onDock,
+  onUndock,
   className,
 }: FloatingWindowTriggerProps) {
   const state = useFloatingWindow(store);
   const active =
     isFloatingCardOpen(state) || (state.mode === 'docked' && state.dockedVisible);
+
+  const handleClick = () => {
+    if (state.mode === 'docked' && state.roomFits) {
+      if (state.dockedVisible) {
+        onUndock?.();
+        store.undock();
+      } else if (onDock) {
+        onDock();
+        store.setDockedVisible(true);
+      } else {
+        store.undock();
+      }
+      return;
+    }
+    store.toggle();
+  };
+
   return (
     <Button
       ref={buttonRef}
       variant="ghost"
       size="sm"
+      data-floating-trigger="true"
       aria-label={label}
       aria-pressed={active}
-      onClick={() => store.toggle()}
+      onClick={handleClick}
       className={`h-7 gap-1.5 rounded-lg px-2 text-xs ${active ? 'bg-primary/12 text-foreground' : 'text-muted-foreground hover:text-foreground'} ${className ?? ''}`}
     >
       <Icon className="size-3.5" />

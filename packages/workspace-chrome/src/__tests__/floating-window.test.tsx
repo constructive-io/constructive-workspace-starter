@@ -26,10 +26,19 @@ const roots: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) await act(() => root.unmount());
   document.body.innerHTML = '';
-  localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function createMemoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+}
 
 async function render(ui: React.ReactNode) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -52,7 +61,8 @@ function pointerEvent(
 describe('floating-window-store', () => {
   it('transitions cleanly across popover, pinned, and docked modes with persistence', () => {
     const key = 'test:floating-window';
-    const store = createFloatingWindowStore({ storageKey: key });
+    const storage = createMemoryStorage();
+    const store = createFloatingWindowStore({ storageKey: key, storage });
     expect(store.getState().mode).toBe('popover');
     expect(isFloatingCardOpen(store.getState())).toBe(false);
 
@@ -65,7 +75,7 @@ describe('floating-window-store', () => {
     expect(isFloatingPinnedShown(store.getState())).toBe(true);
 
     // Persisted mode and pinnedOpen survive reload.
-    const reloaded = createFloatingWindowStore({ storageKey: key });
+    const reloaded = createFloatingWindowStore({ storageKey: key, storage });
     expect(reloaded.getState().mode).toBe('pinned');
     expect(reloaded.getState().pinnedOpen).toBe(true);
 

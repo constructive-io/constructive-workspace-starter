@@ -270,11 +270,13 @@ export function SettingsPanel({
         }
         if (query) {
           event.preventDefault();
+          event.stopPropagation();
           setQuery('');
           return;
         }
         if (navigationLocked) {
           event.preventDefault();
+          event.stopPropagation();
           return;
         }
         if (onClose) {
@@ -283,8 +285,8 @@ export function SettingsPanel({
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [goBack, goForward, history, navigationLocked, onClose, query]);
 
   const groups = [

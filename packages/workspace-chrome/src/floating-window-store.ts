@@ -34,8 +34,11 @@ export type FloatingWindowState = {
   landedFocus: 'dock' | 'undock' | null;
 };
 
+export type FloatingWindowStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
 export type FloatingWindowStoreOptions = {
   storageKey?: string;
+  storage?: FloatingWindowStorage;
   defaultMode?: FloatingWindowMode;
 };
 
@@ -67,16 +70,35 @@ function isMode(value: unknown): value is FloatingWindowMode {
   return value === 'popover' || value === 'pinned' || value === 'docked';
 }
 
+function resolveStorage(
+  storage?: FloatingWindowStorage
+): FloatingWindowStorage | undefined {
+  if (storage) return storage;
+  try {
+    if (
+      typeof globalThis !== 'undefined' &&
+      globalThis.localStorage &&
+      typeof globalThis.localStorage.getItem === 'function' &&
+      typeof globalThis.localStorage.setItem === 'function'
+    ) {
+      return globalThis.localStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted contexts.
+  }
+  return undefined;
+}
+
 function readPersisted(
   storageKey?: string,
+  storage?: FloatingWindowStorage,
   defaultMode: FloatingWindowMode = 'popover'
 ): { mode: FloatingWindowMode; pinnedOpen: boolean } {
   if (!storageKey) return { mode: defaultMode, pinnedOpen: false };
   try {
-    if (typeof localStorage === 'undefined') {
-      return { mode: defaultMode, pinnedOpen: false };
-    }
-    const raw = localStorage.getItem(storageKey);
+    const store = resolveStorage(storage);
+    if (!store) return { mode: defaultMode, pinnedOpen: false };
+    const raw = store.getItem(storageKey);
     if (!raw) return { mode: defaultMode, pinnedOpen: false };
     const parsed = JSON.parse(raw) as { mode?: unknown; pinnedOpen?: unknown };
     const mode = isMode(parsed.mode) ? parsed.mode : defaultMode;
@@ -89,13 +111,15 @@ function readPersisted(
 
 function writePersisted(
   storageKey: string | undefined,
+  storage: FloatingWindowStorage | undefined,
   mode: FloatingWindowMode,
   pinnedOpen: boolean
 ): void {
   if (!storageKey) return;
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(storageKey, JSON.stringify({ mode, pinnedOpen }));
+    const store = resolveStorage(storage);
+    if (!store) return;
+    store.setItem(storageKey, JSON.stringify({ mode, pinnedOpen }));
   } catch {
     // Ignore storage failures in restricted contexts.
   }
@@ -155,8 +179,8 @@ export function mixRect(
 export function createFloatingWindowStore(
   options: FloatingWindowStoreOptions = {}
 ): FloatingWindowStore {
-  const { storageKey, defaultMode = 'popover' } = options;
-  const persisted = readPersisted(storageKey, defaultMode);
+  const { storageKey, storage, defaultMode = 'popover' } = options;
+  const persisted = readPersisted(storageKey, storage, defaultMode);
   let flightSeq = 0;
 
   let state: FloatingWindowState = {
@@ -183,7 +207,7 @@ export function createFloatingWindowStore(
       next.mode !== state.mode || next.pinnedOpen !== state.pinnedOpen;
     state = next;
     if (persistChanged) {
-      writePersisted(storageKey, state.mode, state.pinnedOpen);
+      writePersisted(storageKey, storage, state.mode, state.pinnedOpen);
     }
     for (const listener of listeners) listener();
   }

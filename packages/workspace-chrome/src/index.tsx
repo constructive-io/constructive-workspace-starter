@@ -69,6 +69,10 @@ export function createChrome(options: ChromeOptions = {}) {
         title: 'No chrome',
         build: () => content(),
       },
+      sheets: {
+        title: 'Spreadsheet workspace',
+        build: () => content(),
+      },
     },
     keys: [
       { key: 'mod+,', command: 'chrome.settings' },

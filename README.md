@@ -196,6 +196,37 @@ Drawer state is local to the provider, not persisted in workspace state.
 Use the card stack for navigation between drawers; the same provider also
 hosts Blocks' `SheetStackProvider` for plugins that render nested Sheets.
 
+## Start a spreadsheet workspace
+
+Use the sheets preset with the chrome extension and your app's registered
+panes. The sheet fills the workspace (or gets most of the width with an optional
+file browser beside it). There's no sidebar, workspace toolbar, command line,
+or pane header around the sheet.
+
+```tsx
+import extensions from 'virtual:workspace-extensions';
+import {
+  createSheetsWorkspaceStore,
+  SheetsWorkspace,
+} from '@constructive-workspace/chrome/sheets';
+import { pane } from '@constructive-workspace/core';
+
+const store = createSheetsWorkspaceStore({
+  extensions,
+  sheet: pane('my-app.spreadsheet'),
+  files: pane('my-app.files'), // Omit for a full-width sheet.
+});
+
+// Render inside a full-height app root.
+root.render(<SheetsWorkspace store={store} />);
+```
+
+`SheetsWorkspace` mounts the drawer provider. File actions can import
+`useWorkspaceDrawers` and `DrawerSpec` from the same `/sheets` entry point and
+push a preview without leaving the sheet. For a stack inside the sheet pane
+instead of a workspace overlay, import `ProgressiveCardStack` and
+`useProgressiveCardNavigation` from that entry point.
+
 ## What is here
 
 | Path                             | What                                                                                                                                                                                                                                                                |

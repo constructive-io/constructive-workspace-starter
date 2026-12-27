@@ -7,10 +7,13 @@ import {
   Keyboard,
   Layers3,
   LayoutTemplate,
+  Monitor,
+  Moon,
   PanelLeft,
   Settings2,
   SlidersHorizontal,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
 import { Kbd } from '@constructive-io/ui/kbd';
@@ -26,7 +29,14 @@ import {
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { OnboardingWizard } from './onboarding.tsx';
-import { SettingsWindow, SettingsGroup, SettingsRow } from './settings.tsx';
+import {
+  Segmented,
+  SettingsWindow,
+  SettingsGroup,
+  SettingsRow,
+  useThemeMode,
+  type ThemeMode,
+} from './settings.tsx';
 import type { PreferencesOptions } from './settings-host.ts';
 import { attempt } from './panes.tsx';
 
@@ -157,9 +167,40 @@ function Shortcuts() {
 }
 
 function GeneralSettings({ store }: SettingsSectionProps) {
+  const { themeMode, setThemeMode } = useThemeMode();
   return (
     <div className="space-y-7">
-      <SettingsGroup title="Your workspace">
+      <SettingsGroup title="Appearance" divided>
+        <SettingsRow
+          icon={Sun}
+          title="Theme"
+          description="Follow your system appearance or choose light or dark."
+        >
+          <Segmented<ThemeMode>
+            ariaLabel="Theme"
+            value={themeMode}
+            onChange={setThemeMode}
+            options={[
+              {
+                value: 'system',
+                label: 'System',
+                icon: <Monitor className="size-3" />,
+              },
+              {
+                value: 'light',
+                label: 'Light',
+                icon: <Sun className="size-3" />,
+              },
+              {
+                value: 'dark',
+                label: 'Dark',
+                icon: <Moon className="size-3" />,
+              },
+            ]}
+          />
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup title="Your workspace" divided>
         <SettingsRow
           icon={Layers3}
           title="Built around the way you work"
@@ -183,7 +224,7 @@ function GeneralSettings({ store }: SettingsSectionProps) {
           </Button>
         </SettingsRow>
       </SettingsGroup>
-      <SettingsGroup title="Installed extensions">
+      <SettingsGroup title="Installed extensions" divided>
         {store.registry.extensions.map((extension) => (
           <SettingsRow
             key={extension.id}
@@ -225,7 +266,16 @@ export function createPreferenceContributions(
         description: 'Manage your workspace and extensions.',
         icon: Settings2,
         order: -1000,
-        keywords: ['setup', 'onboarding', 'extensions', 'plugins'],
+        keywords: [
+          'setup',
+          'onboarding',
+          'extensions',
+          'plugins',
+          'theme',
+          'appearance',
+          'dark',
+          'light',
+        ],
         Visual: GeneralSettings,
       },
       shortcuts: {

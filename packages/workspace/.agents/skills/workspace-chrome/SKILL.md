@@ -117,9 +117,17 @@ Open a section with `store.run('chrome.settings', {section: 'plugin.models'})`.
 from `@constructive-workspace/chrome/onboarding` and `/settings`; both receive
 `store`, `open`, and `onOpenChange`. The wizard takes `onComplete`, and can
 receive an explicit `steps` map; settings accepts `sections` and `initialSection`.
-`SettingsGroup`, `SettingsRow`, and `OnboardingOption` provide reusable form
-surfaces. Visited forms stay mounted (hidden and inert) until the window closes.
-Keep default feature icons neutral and untiled, and content groups divider-free.
+`SettingsGroup`, `SettingsRow`, `SectionHeading`, `SubHeading`, `Segmented`,
+and `OnboardingOption` provide reusable form surfaces (`SettingsGroup` accepts
+`divided` for hairline row dividers). `SettingsPanel` supports Back/Forward
+history (`Cmd/Ctrl+[`, `Cmd/Ctrl+]`, `Alt+ArrowLeft/Right`), search focus
+(`Cmd/Ctrl+F`, `Enter` to select, `Escape` clears search before closing),
+`nativeTitleBar`, and `useSettingsNavigationLock`. `initThemeMode` /
+`useThemeMode` manage `system | light | dark` appearance, and
+`computeSettingsBounds` / `buildSettingsWindowUrl` help Electron hosts size and
+address a native Settings `BrowserWindow`. Visited forms stay mounted (hidden
+and inert) until the window closes.
+Keep default feature icons neutral and untiled.
 The wizard centers its main action above quiet dots, without numeric progress or
 a separate footer bar. Selected navigation retains its solid brand accent.
 
@@ -162,6 +170,23 @@ core state. The plugin owns form state, validation and secure persistence. The
 host owns first-run policy and durable completion; the default completion only
 sets `transient.chrome.onboardingCompleted` for this store and dismisses setup.
 See the root README's onboarding example.
+
+## Floating window
+
+For a surface that floats above the workspace and can be pinned, dragged freely,
+or docked into a Workspace pane, import from
+`@constructive-workspace/chrome/floating-window`:
+
+- `createFloatingWindowStore({ storageKey?, defaultMode? })` and
+  `useFloatingWindow(store)` manage `'popover' | 'pinned' | 'docked'` state,
+  drag offset, drop-zone state, and dock/undock flight transitions.
+- `FloatingWindow` renders the draggable floating card with Pin/Unpin, Dock,
+  Close, outside-click dismissal (popover only), and right-edge drag-to-dock
+  with `FloatingWindowDropZone`.
+- `FloatingWindowTrigger` toggles the surface from a toolbar;
+  `FloatingWindowDockedControls` undocks a docked pane back into a pinned card.
+- `useWorkspaceFloatingPane(floatingStore, workspaceStore, paneKind)` links
+  dock/undock directly to `workspace.open` / `workspace.close`.
 
 ## Styling
 

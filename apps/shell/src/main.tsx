@@ -6,21 +6,16 @@ import extensions from 'virtual:workspace-extensions';
 
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
+import { initThemeMode } from '@constructive-workspace/chrome/settings';
 import { createWorkspaceStore } from '@constructive-workspace/core';
 import {
   Workspace,
   WorkspaceProvider,
 } from '@constructive-workspace/core/react';
 
-const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-const updateTheme = () =>
-  document.documentElement.classList.toggle('dark', scheme.matches);
-updateTheme();
-scheme.addEventListener('change', updateTheme);
+const stopThemeSync = initThemeMode();
 if (import.meta.hot) {
-  import.meta.hot.dispose(() =>
-    scheme.removeEventListener('change', updateTheme)
-  );
+  import.meta.hot.dispose(stopThemeSync);
 }
 
 // The app decides only which frame and layout to start with. Everything on

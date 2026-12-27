@@ -15,6 +15,7 @@
     ".": "./src/index.tsx",
     "./pane-card": "./src/pane-card.tsx",
     "./drawers": "./src/drawers.tsx",
+    "./floating-window": "./src/floating-window.tsx",
     "./onboarding": "./src/onboarding.tsx",
     "./settings": "./src/settings.tsx",
     "./sheets": "./src/sheets.tsx",

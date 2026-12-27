@@ -1,6 +1,6 @@
 # Contributing
 
-This is a pnpm workspace. Use Node.js 22.18 or later and pnpm 10, then run
+This is a pnpm workspace. Use Node.js 24 or later and pnpm 10, then run
 `pnpm install --frozen-lockfile` from the repository root. Start the example
 shell with `pnpm dev`; it does not require an account or backend.
 

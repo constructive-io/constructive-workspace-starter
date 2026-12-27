@@ -4,7 +4,7 @@ An MIT-licensed starter for building your own workspace. Compose dynamic panes i
 
 ## Run the starter
 
-Requires Node.js 22.18 or later and pnpm 10.
+Requires Node.js 24 or later and pnpm 10.
 
 ```sh
 git clone https://github.com/constructive-io/constructive-workspace-starter.git

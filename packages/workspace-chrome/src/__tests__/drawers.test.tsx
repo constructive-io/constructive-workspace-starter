@@ -5,10 +5,19 @@ import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
 import {
+  API_VERSION,
+  defineExtension,
+  definePane,
+  pane,
+} from '@constructive-workspace/core';
+
+import {
   WorkspaceDrawerProvider,
   useWorkspaceDrawers,
   type DrawerInjectedProps,
 } from '../drawers.tsx';
+import chrome from '../index.tsx';
+import { createSheetsWorkspaceStore, SheetsWorkspace } from '../sheets.tsx';
 
 function Detail({ name }: { name: string }) {
   const drawers = useWorkspaceDrawers();
@@ -57,6 +66,74 @@ function Launch() {
     </Button>
   );
 }
+
+it('keeps a sheet as the main pane while the file browser opens stacked peek drawers', async () => {
+  const demo = defineExtension({
+    id: 'demo',
+    apiVersion: API_VERSION,
+    panes: {
+      sheet: definePane({
+        title: 'Sheet',
+        Visual: () => <button type="button">Grid</button>,
+      }),
+      files: definePane({ title: 'Files', Visual: Launch }),
+    },
+  });
+  const store = createSheetsWorkspaceStore({
+    extensions: [chrome, demo],
+    sheet: pane('demo.sheet', { id: 'sheet' }),
+    files: pane('demo.files', { id: 'files' }),
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const button = (label: string) =>
+    [...host.querySelectorAll('button')].find(
+      (node) => node.textContent === label
+    )!;
+  const click = async (label: string) => act(() => button(label).click());
+  const mouseDown = async (label: string) =>
+    act(() => {
+      button(label).dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true })
+      );
+    });
+
+  try {
+    await act(() => root.render(<SheetsWorkspace store={store} />));
+    expect(host.textContent).toContain('Grid');
+    expect(host.querySelector('h2')).toBeNull();
+    expect(
+      host.querySelector('aside[aria-label="Workspace sidebar"]')
+    ).toBeNull();
+    expect(host.querySelector('[aria-label="Workspace toolbar"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Command line"]')).toBeNull();
+    expect(store.getState().active).toBe('sheet');
+    expect(store.getState().target).toBe('sheet');
+    expect(() => store.run('workspace.close', { id: 'files' })).toThrow(
+      '"files" cannot be closed.'
+    );
+
+    await mouseDown('Browse');
+    expect(store.getState().focus).toBe('files');
+    await mouseDown('Grid');
+    expect(store.getState().focus).toBe('sheet');
+
+    await click('Browse');
+    await click('Inspect file');
+    expect(
+      host.querySelector('[role="dialog"]')?.getAttribute('aria-label')
+    ).toBe('First file');
+    expect(
+      host.querySelector('[data-is-top="false"]')?.getAttribute('aria-label')
+    ).toBe('Bucket');
+    expect(host.textContent).toContain('Grid');
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 
 it('replaces only the front drawer, loops its tab stops, and restores focus on dismiss', async () => {
   const host = document.body.appendChild(document.createElement('div'));

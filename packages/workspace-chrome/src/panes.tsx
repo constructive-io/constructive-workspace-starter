@@ -621,15 +621,26 @@ export function PaneFrame({
   store,
   definition,
   children,
-}: PaneFrameProps) {
+  headerless = false,
+}: PaneFrameProps & { headerless?: boolean }) {
+  const focus = () => {
+    if (!focused) store.run('workspace.focus', { id: pane.id });
+  };
+  if (headerless)
+    return (
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        onMouseDownCapture={focus}
+      >
+        {children}
+      </div>
+    );
   return (
     <Panel
       className="flex min-h-0 min-w-0 flex-1 flex-col data-focused:ring-1 data-focused:ring-foreground/15 [&>div]:min-h-0"
       bodyClassName="flex min-h-0 flex-col p-0"
       data-focused={focused || undefined}
-      onMouseDownCapture={() => {
-        if (!focused) store.run('workspace.focus', { id: pane.id });
-      }}
+      onMouseDownCapture={focus}
     >
       <header className="flex h-8 shrink-0 items-center gap-1.5 border-b px-2.5">
         {definition.icon ? (
@@ -668,6 +679,10 @@ export function PaneFrame({
       </div>
     </Panel>
   );
+}
+
+export function HeaderlessPaneFrame(props: PaneFrameProps) {
+  return <PaneFrame {...props} headerless />;
 }
 
 // What a pane is in the workspace: the active process, the target, or a

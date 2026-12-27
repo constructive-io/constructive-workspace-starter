@@ -457,9 +457,13 @@ export function FloatingWindowTrigger({
   const handleClick = () => {
     if (state.mode === 'docked' && state.roomFits) {
       if (state.dockedVisible) {
-        onUndock?.();
-        store.undock();
-      } else if (onDock) {
+        if (onUndock) {
+          onUndock();
+          store.undock();
+        }
+        return;
+      }
+      if (onDock) {
         onDock();
         store.setDockedVisible(true);
       } else {

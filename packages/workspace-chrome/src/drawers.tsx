@@ -3,7 +3,9 @@ import {
   CardStackProvider,
   CardStackViewport,
   StackHeader,
+  useCardIndex,
   useCardStack,
+  useIsMobile,
   useIsTopCard,
   useStackCards,
   type CardSpec,
@@ -31,9 +33,9 @@ export function WorkspaceDrawerProvider({ children }: { children: ReactNode }) {
   return (
     <SheetStackProvider>
       <CardStackProvider
-        layoutMode="cascade"
+        layoutMode="side-by-side"
         defaultWidth={432}
-        defaultPeekOffset={32}
+        defaultPeekOffset={48}
       >
         <DrawerLayer>{children}</DrawerLayer>
       </CardStackProvider>
@@ -63,9 +65,9 @@ function DrawerLayer({ children }: { children: ReactNode }) {
         {children}
       </div>
       <CardStackViewport
-        className="font-sans [&_[data-slot=stack-card]]:outline-none [&_[data-slot=stack-card][data-is-top=false]]:bg-muted [&_[data-slot=stack-card][data-is-top=false]_[data-slot=stack-card-content]]:invisible"
+        className="font-sans [&_[data-slot=stack-card]]:outline-none"
+        peekDepth={3}
         backdrop={{ className: 'bg-black/25 dark:bg-black/50' }}
-        peekGestures={{ hoverExpansion: 12 }}
         renderHeader={(card, api) => <DrawerHeader card={card} api={api} />}
       />
     </>
@@ -76,6 +78,10 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
   const top = useIsTopCard(card.id);
   const present = useIsPresent();
   const active = top && present;
+  const mobile = useIsMobile();
+  const second = useCardIndex(card.id) === useStackCards().length - 2;
+  // The card beside the top one is fully visible, except on full-screen mobile.
+  const usable = active || (second && present && !mobile);
   const header = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -89,10 +95,10 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       '[data-slot="stack-card"]'
     );
     if (!panel) return;
-    // Keep the peek hit area interactive while the covered content is inert.
+    // Keep the peek hit area interactive while covered content is inert.
     panel
       .querySelector('[data-slot="stack-card-content"]')
-      ?.toggleAttribute('inert', !active);
+      ?.toggleAttribute('inert', !usable);
     panel.toggleAttribute('inert', !present);
     if (active) {
       panel.setAttribute('role', 'dialog');
@@ -102,7 +108,7 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       panel.removeAttribute('role');
       panel.removeAttribute('aria-modal');
     }
-  }, [active, present]);
+  }, [active, present, usable]);
 
   useLayoutEffect(() => {
     const panel = header.current?.closest<HTMLElement>(
@@ -137,11 +143,7 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
   }, [active]);
 
   return (
-    <div
-      ref={header}
-      inert={!active}
-      className="shrink-0 bg-muted/25 in-[[data-is-top=false]]:invisible"
-    >
+    <div ref={header} inert={!usable} className="shrink-0 bg-muted/25">
       <StackHeader
         card={card}
         className="gap-3 px-6"

@@ -181,7 +181,7 @@ it('replaces only the front drawer, loops its tab stops, and restores focus on d
     await act(() => button('Inspect file').click());
     expect(dialog()).toBe(document.activeElement);
     expect(dialog()?.getAttribute('aria-label')).toBe('First file');
-    expect(button('Inspect file').closest('[inert]')).not.toBeNull();
+    expect(button('Inspect file').closest('[inert]')).toBeNull();
 
     const close = dialog()!.querySelector<HTMLButtonElement>(
       'button[aria-label="Close"]'
@@ -223,6 +223,56 @@ it('replaces only the front drawer, loops its tab stops, and restores focus on d
     expect(dialog()).toBeNull();
     expect(opener.closest('[inert]')).toBeNull();
     expect(document.activeElement).toBe(opener);
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps the card beside the top one usable and covered cards inert', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  let drawers!: ReturnType<typeof useWorkspaceDrawers>;
+  function Capture() {
+    drawers = useWorkspaceDrawers();
+    return null;
+  }
+  const push = (id: string) =>
+    act(() => {
+      drawers.push({
+        id,
+        title: id,
+        Component: () => <button>{id} action</button>,
+      });
+    });
+  const inert = (id: string) =>
+    [...host.querySelectorAll('button')]
+      .find((node) => node.textContent === `${id} action`)!
+      .closest('[inert]') !== null;
+  const resize = (width: number) =>
+    act(() => {
+      vi.stubGlobal('innerWidth', width);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+  try {
+    await act(() =>
+      root.render(
+        <WorkspaceDrawerProvider>
+          <Capture />
+        </WorkspaceDrawerProvider>
+      )
+    );
+    await resize(1440);
+    await push('one');
+    await push('two');
+    await push('three');
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
+
+    await resize(390);
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, true, false]);
   } finally {
     await act(() => root.unmount());
     host.remove();

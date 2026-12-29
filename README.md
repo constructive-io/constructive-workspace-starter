@@ -155,8 +155,8 @@ that don't focus buttons on click.
 ## Open a workspace drawer
 
 Open the **Files** pane (or run `open hello.files`), click **Browse files**,
-then select a file. Its details slide in from the right, leaving the bucket's
-edge visible behind it. **Next file** replaces the top drawer. **All files**,
+then select a file. Its details slide in from the right, with the bucket still
+usable beside them. **Next file** replaces the top drawer. **All files**,
 the close button, or Escape pops it; clicking the backdrop closes the stack.
 On narrow screens the active drawer fills the viewport.
 

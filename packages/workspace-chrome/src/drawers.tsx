@@ -3,9 +3,12 @@ import {
   CardStackProvider,
   CardStackViewport,
   StackHeader,
+  parseWidthToPixels,
   useCardStack,
   useIsTopCard,
   useStackCards,
+  useStackContext,
+  useStackResponsive,
   type CardSpec,
   type CardStackApi,
 } from '@constructive-io/ui/stack';
@@ -31,9 +34,9 @@ export function WorkspaceDrawerProvider({ children }: { children: ReactNode }) {
   return (
     <SheetStackProvider>
       <CardStackProvider
-        layoutMode="cascade"
+        layoutMode="side-by-side"
         defaultWidth={432}
-        defaultPeekOffset={32}
+        defaultPeekOffset={48}
       >
         <DrawerLayer>{children}</DrawerLayer>
       </CardStackProvider>
@@ -63,9 +66,9 @@ function DrawerLayer({ children }: { children: ReactNode }) {
         {children}
       </div>
       <CardStackViewport
-        className="font-sans [&_[data-slot=stack-card]]:outline-none [&_[data-slot=stack-card][data-is-top=false]]:bg-muted [&_[data-slot=stack-card][data-is-top=false]_[data-slot=stack-card-content]]:invisible"
+        className="font-sans [&_[data-slot=stack-card]]:outline-none"
+        peekDepth={3}
         backdrop={{ className: 'bg-black/25 dark:bg-black/50' }}
-        peekGestures={{ hoverExpansion: 12 }}
         renderHeader={(card, api) => <DrawerHeader card={card} api={api} />}
       />
     </>
@@ -76,6 +79,24 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
   const top = useIsTopCard(card.id);
   const present = useIsPresent();
   const active = top && present;
+  const { isMobile, viewportWidth } = useStackResponsive();
+  const { defaultWidth } = useStackContext().config;
+  const [front, behind] = useStackCards()
+    .slice(-2)
+    .reverse()
+    .map((spec) => ({
+      id: spec.id,
+      width: parseWidthToPixels(spec.width ?? defaultWidth),
+    }));
+  // CardStack overlaps the two cards once they exceed the viewport less 16px a side.
+  const sideBySide =
+    !isMobile &&
+    !!front?.width &&
+    !!behind?.width &&
+    front.width + behind.width <= viewportWidth - 32;
+  const besideId = sideBySide ? behind.id : undefined;
+  const beside = present && card.id === besideId;
+  const usable = active || beside;
   const header = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -89,20 +110,24 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       '[data-slot="stack-card"]'
     );
     if (!panel) return;
-    // Keep the peek hit area interactive while the covered content is inert.
+    // Keep the peek hit area interactive while covered content is inert.
     panel
       .querySelector('[data-slot="stack-card-content"]')
-      ?.toggleAttribute('inert', !active);
+      ?.toggleAttribute('inert', !usable);
     panel.toggleAttribute('inert', !present);
-    if (active) {
-      panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-modal', 'true');
-      panel.focus({ preventScroll: true });
-    } else {
-      panel.removeAttribute('role');
-      panel.removeAttribute('aria-modal');
-    }
-  }, [active, present]);
+    if (usable) panel.setAttribute('role', active ? 'dialog' : 'region');
+    else panel.removeAttribute('role');
+    // A modal dialog would hide the card beside it from assistive technology.
+    if (active && !besideId) panel.setAttribute('aria-modal', 'true');
+    else panel.removeAttribute('aria-modal');
+  }, [active, present, usable, besideId]);
+
+  useLayoutEffect(() => {
+    if (active)
+      header.current
+        ?.closest<HTMLElement>('[data-slot="stack-card"]')
+        ?.focus({ preventScroll: true });
+  }, [active]);
 
   useLayoutEffect(() => {
     const panel = header.current?.closest<HTMLElement>(
@@ -120,28 +145,39 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
       )
         return;
 
-      const stops = tabbable(panel);
-      const first = stops[0];
-      const last = stops.at(-1);
-      const boundary = event.shiftKey ? first : last;
+      const besidePanel = [
+        ...panel.ownerDocument.querySelectorAll<HTMLElement>(
+          '[data-slot="stack-card"]'
+        ),
+      ].find((node) => node.dataset.cardId === besideId);
+      const panels = besidePanel ? [besidePanel, panel] : [panel];
+      const stops = panels.flatMap((node) => tabbable(node));
       const focused = panel.ownerDocument.activeElement;
-      if (!(focused instanceof HTMLElement) || !panel.contains(focused)) return;
-      if (focused !== boundary && focused !== panel) return;
+      if (!(focused instanceof HTMLElement)) return;
+
+      let next: { focus(): void } | undefined;
+      const at = panels.indexOf(focused);
+      if (at >= 0) {
+        const before = panels
+          .slice(0, at)
+          .flatMap((node) => tabbable(node)).length;
+        next = event.shiftKey
+          ? stops.at(before - 1)
+          : stops[before % stops.length];
+      } else if (focused === (event.shiftKey ? stops[0] : stops.at(-1))) {
+        next = event.shiftKey ? stops.at(-1) : stops[0];
+      } else return;
 
       event.preventDefault();
-      (event.shiftKey ? last : first)?.focus();
+      next?.focus();
     };
 
     panel.ownerDocument.addEventListener('keydown', loopTab);
     return () => panel.ownerDocument.removeEventListener('keydown', loopTab);
-  }, [active]);
+  }, [active, besideId]);
 
   return (
-    <div
-      ref={header}
-      inert={!active}
-      className="shrink-0 bg-muted/25 in-[[data-is-top=false]]:invisible"
-    >
+    <div ref={header} inert={!usable} className="shrink-0 bg-muted/25">
       <StackHeader
         card={card}
         className="gap-3 px-6"

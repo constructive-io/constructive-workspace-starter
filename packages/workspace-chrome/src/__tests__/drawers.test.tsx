@@ -181,22 +181,30 @@ it('replaces only the front drawer, loops its tab stops, and restores focus on d
     await act(() => button('Inspect file').click());
     expect(dialog()).toBe(document.activeElement);
     expect(dialog()?.getAttribute('aria-label')).toBe('First file');
-    expect(button('Inspect file').closest('[inert]')).not.toBeNull();
+    expect(button('Inspect file').closest('[inert]')).toBeNull();
 
     const close = dialog()!.querySelector<HTMLButtonElement>(
       'button[aria-label="Close"]'
     )!;
     const replace = button('Replace first');
-    for (const control of [close, replace]) {
+    const inspect = button('Inspect file');
+    const besideClose = inspect
+      .closest('[data-slot="stack-card"]')!
+      .querySelector<HTMLButtonElement>('button[aria-label="Close"]')!;
+    for (const control of [besideClose, inspect, close, replace]) {
       // jsdom does not lay out the visible buttons.
       vi.spyOn(control, 'getClientRects').mockReturnValue([
         new DOMRect(0, 0, 32, 32),
       ] as unknown as DOMRectList);
     }
+    // Both cards fit, so neither is modal and Tab loops across the two.
+    expect(dialog()?.hasAttribute('aria-modal')).toBe(false);
+    expect(inspect.closest('[role="region"]')).not.toBeNull();
     expect(tab(true)).toBe(false);
-    expect(document.activeElement).toBe(replace);
+    expect(document.activeElement).toBe(inspect);
+    replace.focus();
     expect(tab()).toBe(false);
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(besideClose);
     expect(tab(true)).toBe(false);
     expect(document.activeElement).toBe(replace);
 
@@ -223,6 +231,65 @@ it('replaces only the front drawer, loops its tab stops, and restores focus on d
     expect(dialog()).toBeNull();
     expect(opener.closest('[inert]')).toBeNull();
     expect(document.activeElement).toBe(opener);
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps the card beside the top one usable and covered cards inert', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  let drawers!: ReturnType<typeof useWorkspaceDrawers>;
+  function Capture() {
+    drawers = useWorkspaceDrawers();
+    return null;
+  }
+  const push = (id: string) =>
+    act(() => {
+      drawers.push({
+        id,
+        title: id,
+        Component: () => <button>{id} action</button>,
+      });
+    });
+  const inert = (id: string) =>
+    [...host.querySelectorAll('button')]
+      .find((node) => node.textContent === `${id} action`)!
+      .closest('[inert]') !== null;
+  const resize = (width: number) =>
+    act(() => {
+      vi.stubGlobal('innerWidth', width);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+  try {
+    await act(() =>
+      root.render(
+        <WorkspaceDrawerProvider>
+          <Capture />
+        </WorkspaceDrawerProvider>
+      )
+    );
+    await resize(1440);
+    await push('one');
+    await push('two');
+    await push('three');
+    const modal = () =>
+      host.querySelector('[role="dialog"]')!.getAttribute('aria-modal');
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
+    expect(modal()).toBeNull();
+
+    // Two 432px cards need 896px: 864px plus CardStack's 16px on each side.
+    await resize(896);
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
+    for (const width of [895, 800, 390]) {
+      await resize(width);
+      expect(['one', 'two', 'three'].map(inert)).toEqual([true, true, false]);
+      expect(modal()).toBe('true');
+    }
   } finally {
     await act(() => root.unmount());
     host.remove();

@@ -19,6 +19,8 @@ export type PreferencesOptions = {
   settingsHost?: 'in-app' | 'native';
   /** Only the detached Settings renderer forwards setup to the main app. */
   onboardingHost?: 'in-app' | 'main-window';
+  /** Shown in Settings → About. */
+  about?: { name: string; version?: string };
 };
 
 export const SETTINGS_WINDOW_SIZE = {

@@ -316,8 +316,8 @@ registered contributions, or accept explicit `steps` / `sections` maps.
 `SettingsGroup`, `SettingsRow`, and selectable `OnboardingOption` are exported
 for plugins to reuse the same quiet, divider-free styling. Default feature icons
 are neutral and untiled; the wizard has a centered action above quiet step dots,
-without a separate footer bar. Solid color remains reserved for actions,
-selected navigation, and explicitly colored plugin icon surfaces.
+without a separate footer bar. Solid color remains reserved for actions and
+explicitly colored plugin icon surfaces; selected settings navigation is neutral.
 
 ### Automatic icon contrast
 
@@ -358,11 +358,11 @@ The exported `contrastingForeground([red, green, blue])` helper takes opaque
 sRGB bytes and returns the higher-contrast `#ffffff` or `#000000`.
 
 The shell's `--primary-strong` / `--primary-strong-foreground` pair gives the
-wizard a deeper Constructive blue with white action labels. `--icon-accent`
-defaults to that same blue for Settings tiles. These are separate from
-`--primary-foreground`, preserving readable labels on brighter surfaces.
-Selected-row labels still use the theme's foreground over the pale tint. Hosts can
-override `--icon-accent`; the icon foreground follows automatically.
+wizard a deeper Constructive blue with white action labels. These are separate
+from `--primary-foreground`, preserving readable labels on brighter surfaces.
+Settings uses a neutral `--accent-subtle` selected row (falling back to
+`--accent`) and monochrome icons. `createChrome({ about: { name, version } })`
+fills Settings → About.
 
 ### Browser and native Settings hosts
 

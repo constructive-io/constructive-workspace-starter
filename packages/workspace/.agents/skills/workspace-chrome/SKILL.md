@@ -121,7 +121,8 @@ receive an explicit `steps` map; settings accepts `sections` and `initialSection
 and `OnboardingOption` provide reusable form surfaces (`SettingsGroup` accepts
 `divided` for hairline row dividers). `SettingsPanel` supports Back/Forward
 history (`Cmd/Ctrl+[`, `Cmd/Ctrl+]`, `Alt+ArrowLeft/Right`), search focus
-(`Cmd/Ctrl+F`, `Enter` to select, `Escape` clears search before closing),
+(`Cmd/Ctrl+F`, `Enter` to select and keep the query, `Escape` clears search
+before closing and stays in a section's own text field),
 `nativeTitleBar`, and `useSettingsNavigationLock`. `initThemeMode` /
 `useThemeMode` manage `system | light | dark` appearance, and
 `computeSettingsBounds` / `buildSettingsWindowUrl` help Electron hosts size and
@@ -129,18 +130,21 @@ address a native Settings `BrowserWindow`. Visited forms stay mounted (hidden
 and inert) until the window closes.
 Keep default feature icons neutral and untiled.
 The wizard centers its main action above quiet dots, without numeric progress or
-a separate footer bar. Selected navigation retains its solid brand accent.
+a separate footer bar. Selected settings navigation is a neutral
+`--accent-subtle` row. A section renders its own `SectionHeading`; the panel adds
+no intro above it, and `description` is only searched. The About section shows
+`createChrome({ about: { name, version } })`.
 
 Both contributions accept `iconBackground?: string`, a solid CSS color or
-variable. Settings icon tiles and optional onboarding hero tiles automatically
+variable. Explicit settings icon tiles and optional onboarding hero tiles automatically
 choose white/black by WCAG contrast. The reusable `ContrastSurface` and
 `contrastingForeground` helper export from `@constructive-workspace/chrome/theme`.
 Use `<ContrastSurface background="var(--plugin-accent)">` for custom plugin icons
 or labels; children inherit the foreground, so do not hard-code their color.
 CSS variables, modern colors, theme attribute/style changes, system color-scheme
 changes, and alpha over solid ancestor colors are supported. Images, gradients,
-blending, and ancestor opacity are not sampled. `--icon-accent` controls the
-default selected tile independently from `--primary-foreground` on buttons.
+blending, and ancestor opacity are not sampled. Settings icons are monochrome
+without an `iconBackground`.
 The wizard uses `--primary-strong` / `--primary-strong-foreground` (falling back
 to the primary pair) for white labels on a sufficiently deep brand-blue action.
 Keep its hero mark distinct from feature icons and avoid excess space before

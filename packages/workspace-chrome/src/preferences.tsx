@@ -4,6 +4,7 @@ import { useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
   Blocks,
+  Info,
   Keyboard,
   Layers3,
   LayoutTemplate,
@@ -30,6 +31,7 @@ import {
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { OnboardingWizard } from './onboarding.tsx';
 import {
+  SectionHeading,
   Segmented,
   SettingsWindow,
   SettingsGroup,
@@ -169,7 +171,11 @@ function Shortcuts() {
 function GeneralSettings({ store }: SettingsSectionProps) {
   const { themeMode, setThemeMode } = useThemeMode();
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
+      <SectionHeading
+        title="General"
+        description="Appearance and workspace setup."
+      />
       <SettingsGroup title="Appearance" divided>
         <SettingsRow
           icon={Sun}
@@ -224,14 +230,42 @@ function GeneralSettings({ store }: SettingsSectionProps) {
           </Button>
         </SettingsRow>
       </SettingsGroup>
-      <SettingsGroup title="Installed extensions" divided>
-        {store.registry.extensions.map((extension) => (
-          <SettingsRow
-            key={extension.id}
-            title={extension.id}
-            description={`${Object.keys(extension.panes ?? {}).length} panes · ${Object.keys(extension.settingsSections ?? {}).length} settings sections`}
-          />
-        ))}
+    </div>
+  );
+}
+
+function ShortcutSettings() {
+  return (
+    <div>
+      <SectionHeading
+        title="Keyboard shortcuts"
+        description="Small shortcuts for a smoother day."
+      />
+      <Shortcuts />
+    </div>
+  );
+}
+
+function AboutSettings({
+  store,
+  about,
+}: SettingsSectionProps & { about: PreferencesOptions['about'] }) {
+  return (
+    <div>
+      <SectionHeading title="About" description="Version and extensions." />
+      <SettingsGroup divided>
+        <SettingsRow title={about?.name ?? 'Constructive Workspace'}>
+          {about?.version && (
+            <span className="text-sm tabular-nums text-muted-foreground">
+              {about.version}
+            </span>
+          )}
+        </SettingsRow>
+        <SettingsRow title="Installed extensions">
+          <span className="text-sm tabular-nums text-muted-foreground">
+            {store.registry.extensions.length}
+          </span>
+        </SettingsRow>
       </SettingsGroup>
     </div>
   );
@@ -269,8 +303,6 @@ export function createPreferenceContributions(
         keywords: [
           'setup',
           'onboarding',
-          'extensions',
-          'plugins',
           'theme',
           'appearance',
           'dark',
@@ -284,7 +316,18 @@ export function createPreferenceContributions(
         icon: Keyboard,
         order: 1000,
         keywords: ['keys', 'commands', 'sidebar'],
-        Visual: Shortcuts,
+        Visual: ShortcutSettings,
+      },
+      about: {
+        title: 'About',
+        description: 'Version and extensions.',
+        group: 'System',
+        icon: Info,
+        order: 2000,
+        keywords: ['version', 'extensions', 'plugins'],
+        Visual: ({ store }) => (
+          <AboutSettings store={store} about={options.about} />
+        ),
       },
     },
     panes: {

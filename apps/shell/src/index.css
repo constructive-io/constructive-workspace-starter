@@ -56,7 +56,6 @@
   /* A deeper brand tone supports white action labels and solid icon tiles. */
   --primary-strong: oklch(0.54 0.1758 245.843);
   --primary-strong-foreground: oklch(1 0 0);
-  --icon-accent: var(--primary-strong);
   --secondary: oklch(0.289 0 0);
   --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.97 0 0);

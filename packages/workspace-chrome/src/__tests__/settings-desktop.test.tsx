@@ -13,6 +13,7 @@ import {
   SectionHeading,
   Segmented,
   SettingsPanel,
+  SettingsWindow,
   SubHeading,
   buildSettingsWindowQuery,
   buildSettingsWindowUrl,
@@ -125,7 +126,9 @@ describe('settings-host helpers', () => {
     });
     expect(
       buildSettingsWindowUrl('http://localhost:5173/', 'general', false)
-    ).toBe('http://localhost:5173/?window=settings&section=general&theme=light');
+    ).toBe(
+      'http://localhost:5173/?window=settings&section=general&theme=light'
+    );
   });
 });
 
@@ -181,7 +184,7 @@ describe('SettingsPanel Desktop patterns', () => {
       );
     });
     expect(document.querySelector('h2')?.textContent).toBe('Account');
-    expect(search.value).toBe('');
+    expect(search.value).toBe('account');
 
     await act(() => {
       window.dispatchEvent(
@@ -189,6 +192,8 @@ describe('SettingsPanel Desktop patterns', () => {
       );
     });
     expect(document.querySelector('h2')?.textContent).toBe('General');
+    // The query no longer matches the section navigated back to.
+    expect(search.value).toBe('');
 
     await act(() => {
       window.dispatchEvent(
@@ -214,11 +219,94 @@ describe('SettingsPanel Desktop patterns', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['panel', 'dialog'])(
+    'leaves Escape to a text field inside a section (%s)',
+    async (host) => {
+      const store = createWorkspaceStore({
+        extensions: [
+          createChrome(),
+          defineExtension({
+            id: 'acme',
+            apiVersion: API_VERSION,
+            settingsSections: {
+              keys: {
+                title: 'Keys',
+                Visual: () => <input aria-label="API key" />,
+              },
+            },
+          }),
+        ],
+      });
+      const close = vi.fn();
+      await render(
+        host === 'panel' ? (
+          <SettingsPanel
+            store={store}
+            initialSection="acme.keys"
+            onClose={close}
+          />
+        ) : (
+          <SettingsWindow
+            store={store}
+            initialSection="acme.keys"
+            open
+            onOpenChange={close}
+          />
+        )
+      );
+      const escape = (target: Element) =>
+        act(() => {
+          target.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+          );
+        });
+
+      const field = document.querySelector<HTMLInputElement>(
+        'input[aria-label="API key"]'
+      )!;
+      field.focus();
+      await escape(field);
+      expect(close).not.toHaveBeenCalled();
+
+      const search = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Search settings"]'
+      )!;
+      search.focus();
+      await escape(search);
+      expect(close).toHaveBeenCalled();
+    }
+  );
+
+  it('shows one heading per section and lists no extension ids', async () => {
+    const store = createWorkspaceStore({
+      extensions: [createChrome({ about: { name: 'Acme', version: '1.2.3' } })],
+    });
+    await render(<SettingsPanel store={store} />);
+    const content = () =>
+      [...document.querySelectorAll<HTMLElement>('main h3')].filter(
+        (heading) => !heading.closest('[hidden]')
+      );
+    expect(content()[0]?.textContent).toBe('General');
+    expect(document.body.textContent).not.toContain(
+      'Manage your workspace and extensions.'
+    );
+    expect(document.body.textContent).not.toContain('Installed extensions');
+
+    const about = [...document.querySelectorAll('nav button')].find(
+      (item) => item.textContent === 'About'
+    ) as HTMLButtonElement;
+    await act(() => about.click());
+    expect(content()[0]?.textContent).toBe('About');
+    expect(document.querySelector('main')?.textContent).toContain('Acme1.2.3');
+  });
+
   it('switches Appearance theme mode via Segmented control in General settings', async () => {
     const store = makeStore();
     await render(<SettingsPanel store={store} />);
 
-    const radios = [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    const radios = [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    ];
     const darkRadio = radios.find((el) => el.textContent?.includes('Dark'))!;
     const lightRadio = radios.find((el) => el.textContent?.includes('Light'))!;
 

@@ -297,7 +297,7 @@ export function createPreferenceContributions(
     settingsSections: {
       general: {
         title: 'General',
-        description: 'Manage your workspace and extensions.',
+        description: 'Manage your workspace appearance and setup.',
         icon: Settings2,
         order: -1000,
         keywords: [

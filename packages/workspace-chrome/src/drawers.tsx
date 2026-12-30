@@ -79,21 +79,35 @@ function DrawerHeader({ card, api }: { card: CardSpec; api: CardStackApi }) {
   const top = useIsTopCard(card.id);
   const present = useIsPresent();
   const active = top && present;
-  const { isMobile, viewportWidth } = useStackResponsive();
+  const { device, viewportWidth } = useStackResponsive();
   const { defaultWidth } = useStackContext().config;
+  const tabletWideThreshold = (parseWidthToPixels(defaultWidth) ?? 480) * 1.5;
   const [front, behind] = useStackCards()
     .slice(-2)
     .reverse()
-    .map((spec) => ({
-      id: spec.id,
-      width: parseWidthToPixels(spec.width ?? defaultWidth),
-    }));
-  // CardStack overlaps the two cards once they exceed the viewport less 16px a side.
+    .map((spec) => {
+      const pixels = parseWidthToPixels(spec.width ?? defaultWidth);
+      const wide =
+        pixels === undefined
+          ? spec.width !== undefined
+          : pixels > tabletWideThreshold;
+      return {
+        id: spec.id,
+        width:
+          device === 'tablet'
+            ? wide
+              ? viewportWidth
+              : Math.floor(viewportWidth / 2)
+            : pixels,
+      };
+    });
+  const availableWidth =
+    device === 'tablet' ? viewportWidth : viewportWidth - 32;
   const sideBySide =
-    !isMobile &&
+    device !== 'phone' &&
     !!front?.width &&
     !!behind?.width &&
-    front.width + behind.width <= viewportWidth - 32;
+    front.width + behind.width <= availableWidth;
   const besideId = sideBySide ? behind.id : undefined;
   const beside = present && card.id === besideId;
   const usable = active || beside;

@@ -33,8 +33,8 @@ importers:
   apps/shell:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.21.0
-        version: 0.21.0(51b50018bbadf590ac13288f685ac256)
+        specifier: ^0.27.0
+        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/chrome':
         specifier: workspace:^
         version: link:../../packages/workspace-chrome
@@ -79,8 +79,8 @@ importers:
   examples/hello-pane:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.21.0
-        version: 0.21.0(51b50018bbadf590ac13288f685ac256)
+        specifier: ^0.27.0
+        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/chrome':
         specifier: workspace:^
         version: link:../../packages/workspace-chrome
@@ -98,8 +98,8 @@ importers:
   examples/terminal-drawer:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.21.0
-        version: 0.21.0(51b50018bbadf590ac13288f685ac256)
+        specifier: ^0.27.0
+        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/core':
         specifier: workspace:^
         version: link:../../packages/workspace
@@ -132,8 +132,8 @@ importers:
   packages/workspace-chrome:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.21.0
-        version: 0.21.0(51b50018bbadf590ac13288f685ac256)
+        specifier: ^0.27.0
+        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/core':
         specifier: workspace:^
         version: link:../workspace
@@ -279,27 +279,19 @@ packages:
       '@types/react':
         optional: true
 
-  '@constructive-io/data@0.11.3':
-    resolution: {integrity: sha512-t4rRH4+uEbowiZt0hGW3dgK0oQsNYs+73eeF5eep+JDKcokp1qeNau2rBYcqRvohv1U+BqqXofXqSv4sF80v/g==}
-    engines: {node: '>=24.0.0'}
-    peerDependencies:
-      react: '>=18.0.0'
-    peerDependenciesMeta:
-      react:
-        optional: true
-
-  '@constructive-io/errors@0.3.0':
-    resolution: {integrity: sha512-pgSKu03a5zbSSVg0dfik25m+1wJd1CmKGKhjgZYGCHfz5VpKrXDaMS/3Kt4b7tEXAIDvNaHEPvzG0mIxHrK5qQ==}
-
   '@constructive-io/tabular-import@0.4.0':
     resolution: {integrity: sha512-texE00JvfCTuOaExm6rIZ+tKbFP9jRe7RGb3R9L+UqJCGTd+p7Ky7AU53Wy9KqA6ynknbZfetQapSHA/fFPeOg==}
 
-  '@constructive-io/ui@0.21.0':
-    resolution: {integrity: sha512-EvJrOJns2USjXnPHc2nzJUDSiS1j5NRNfX+IHUp4SmIziucR5/N1YIqMza+zU7KdXn8SVZ/MNIuw9Pl3tCXCGg==}
+  '@constructive-io/ui@0.27.0':
+    resolution: {integrity: sha512-QLCESxRXt7XC8nHAPca2an0qOm5NQv31VJePA+PP7h+cuRf2R9quTNuDs2PebIdelcD9VGsksNvk0Aszj1uT6w==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.0.0
+      '@constructive-forms/country-flags': ^0.2.0
+      '@constructive-io/data': ^0.13.0
+      '@constructive-io/integration-icons': ^0.3.0
       '@constructive-io/react': ^1.24.0
+      '@constructive-io/tabular-import': ^0.4.0
       '@internationalized/date': ^3.0.0
       '@pierre/diffs': ~1.5.2
       '@remixicon/react': ^4.0.0
@@ -322,7 +314,15 @@ packages:
       tailwindcss: ^4.0.0
       vaul: ^1.0.0
     peerDependenciesMeta:
+      '@constructive-forms/country-flags':
+        optional: true
+      '@constructive-io/data':
+        optional: true
+      '@constructive-io/integration-icons':
+        optional: true
       '@constructive-io/react':
+        optional: true
+      '@constructive-io/tabular-import':
         optional: true
       '@pierre/diffs':
         optional: true
@@ -1109,9 +1109,6 @@ packages:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
 
-  ajv@8.20.0:
-    resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
-
   aria-hidden@1.2.6:
     resolution: {integrity: sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==}
     engines: {node: '>=10'}
@@ -1124,6 +1121,16 @@ packages:
     resolution: {integrity: sha512-zZavzWoNo65+3gcv5AQetEgQ86Rbsge3QPe3wjQFjl1D4/mYzqreOR6DkE0SMMBqYr95w0mLi+69+V0SSeOStQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
+
+  blocks-renderer@0.6.0:
+    resolution: {integrity: sha512-jCJGnzoFIRCfs6KM+WFdbFWw1gUnkuMLrzX+kPzFBoQDRPU7dUGLen/ZVknSCRPq7KZEkrgChCt5pPqr0ZmcIw==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+
+  blocks-schema@0.6.0:
+    resolution: {integrity: sha512-ehxF6hRB1djwT5Xi9ZCFBKgbJP2QQQtNPDV6Oi3JQlMWDTDrBlGJXmXCIdKc3vKX2OiarcG4hFzJnhLlfEj2JA==}
+    engines: {node: '>=24.0.0'}
 
   browserslist@4.29.6:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
@@ -1274,12 +1281,6 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  fast-deep-equal@3.1.3:
-    resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
-
-  fast-uri@3.1.9:
-    resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
-
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
     engines: {node: '>=12.0.0'}
@@ -1316,10 +1317,6 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  graphql@16.15.0:
-    resolution: {integrity: sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw==}
-    engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
-
   html-encoding-sniffer@4.0.0:
     resolution: {integrity: sha512-Y22oTqIU4uuPgEemfz7NDJz6OeKf12Lsu+QC+s3BVpda64lTiMYCyGwg5ki4vFxkMwQdeZDl2adZoqUgdFuTgQ==}
     engines: {node: '>=18'}
@@ -1335,13 +1332,6 @@ packages:
   iconv-lite@0.6.3:
     resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
     engines: {node: '>=0.10.0'}
-
-  inflection@3.0.2:
-    resolution: {integrity: sha512-+Bg3+kg+J6JUWn8J6bzFmOWkTQ6L/NHfDRSYU+EVvuKHDxUDHAXgqixHfVlzuBQaPOTac8hn43aPhMNk6rMe3g==}
-    engines: {node: '>=18.0.0'}
-
-  inflekt@0.5.1:
-    resolution: {integrity: sha512-dEKA3BN8FcXAIhr6LZUe+9CoyaumShaFnDXbMTGB7Lo3srsTdixHR7E+onY0EIfan3wwhf2jQEyHdCnjm4sHAw==}
 
   is-potential-custom-element-name@1.0.1:
     resolution: {integrity: sha512-bCYeRA2rVibKZd+s2625gGnGF/t7DSqDs4dP7CrLA1m7jKWz6pps0LpYLJN8Q64HtmPKJ1hrN3nzPNKFEKOUiQ==}
@@ -1370,8 +1360,13 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  json-schema-traverse@1.0.0:
-    resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
+  json-renderer@0.5.0:
+    resolution: {integrity: sha512-1N/JC/IrFdZOerBkE6rFfajJLAu3D0TQQeNz7tRSmybtTXCwi+810eGGqEv1Hu/5qV1fZaWkVMbMMcPq1s7veg==}
+    engines: {node: '>=24.0.0'}
+
+  json-schema-to-blocks@0.6.0:
+    resolution: {integrity: sha512-sqSmX9GirZiBeDvuf33pNpCX9E0QK5UyQja+Ezbg2GdOGpp1faH0XUGkEd07riMZyoVDunma23MRtLBXxuiaAQ==}
+    engines: {node: '>=24.0.0'}
 
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
@@ -1635,10 +1630,6 @@ packages:
 
   remove-accents@0.5.0:
     resolution: {integrity: sha512-8g3/Otx1eJaVD12e31UbJj1YzdtVvzH85HV7t+9MJYk/u3XmkOUJ5Ys9wQrf9PCPK8+xn4ymzqYCiZl6QWKn+A==}
-
-  require-from-string@2.0.2:
-    resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
-    engines: {node: '>=0.10.0'}
 
   reselect@5.3.0:
     resolution: {integrity: sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg==}
@@ -1923,6 +1914,9 @@ packages:
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
   zustand@4.5.7:
     resolution: {integrity: sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw==}
     engines: {node: '>=12.7.0'}
@@ -2087,31 +2081,22 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@constructive-io/data@0.11.3(react@19.3.1)':
-    dependencies:
-      '@constructive-io/errors': 0.3.0
-      ajv: 8.20.0
-      graphql: 16.15.0
-      inflekt: 0.5.1
-    optionalDependencies:
-      react: 19.3.1
+  '@constructive-io/tabular-import@0.4.0':
+    optional: true
 
-  '@constructive-io/errors@0.3.0': {}
-
-  '@constructive-io/tabular-import@0.4.0': {}
-
-  '@constructive-io/ui@0.21.0(51b50018bbadf590ac13288f685ac256)':
+  '@constructive-io/ui@0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@constructive-io/data': 0.11.3(react@19.3.1)
-      '@constructive-io/tabular-import': 0.4.0
       '@internationalized/date': 3.12.4
       '@remixicon/react': 4.9.0(react@19.3.1)
       '@use-gesture/react': 10.3.1(react@19.3.1)
       '@xyflow/react': 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      blocks-renderer: 0.6.0(react@19.3.1)
+      blocks-schema: 0.6.0
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cmdk: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      json-schema-to-blocks: 0.6.0
       lucide-react: 0.577.0(react@19.3.1)
       match-sorter: 8.3.2
       motion: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2125,6 +2110,8 @@ snapshots:
       tailwind-merge: 3.7.3
       tailwindcss: 4.3.5
       vaul: 1.1.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    optionalDependencies:
+      '@constructive-io/tabular-import': 0.4.0
 
   '@csstools/color-helpers@5.1.0': {}
 
@@ -2737,13 +2724,6 @@ snapshots:
 
   agent-base@7.1.4: {}
 
-  ajv@8.20.0:
-    dependencies:
-      fast-deep-equal: 3.1.3
-      fast-uri: 3.1.9
-      json-schema-traverse: 1.0.0
-      require-from-string: 2.0.2
-
   aria-hidden@1.2.6:
     dependencies:
       tslib: 2.9.1
@@ -2751,6 +2731,17 @@ snapshots:
   assertion-error@2.0.1: {}
 
   baseline-browser-mapping@2.11.42: {}
+
+  blocks-renderer@0.6.0(react@19.3.1):
+    dependencies:
+      blocks-schema: 0.6.0
+      json-renderer: 0.5.0
+      react: 19.3.1
+
+  blocks-schema@0.6.0:
+    dependencies:
+      json-renderer: 0.5.0
+      zod: 4.6.7
 
   browserslist@4.29.6:
     dependencies:
@@ -2908,10 +2899,6 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  fast-deep-equal@3.1.3: {}
-
-  fast-uri@3.1.9: {}
-
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
@@ -2934,8 +2921,6 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  graphql@16.15.0: {}
-
   html-encoding-sniffer@4.0.0:
     dependencies:
       whatwg-encoding: 3.1.1
@@ -2957,12 +2942,6 @@ snapshots:
   iconv-lite@0.6.3:
     dependencies:
       safer-buffer: 2.1.2
-
-  inflection@3.0.2: {}
-
-  inflekt@0.5.1:
-    dependencies:
-      inflection: 3.0.2
 
   is-potential-custom-element-name@1.0.1: {}
 
@@ -3001,7 +2980,14 @@ snapshots:
 
   jsesc@3.1.0: {}
 
-  json-schema-traverse@1.0.0: {}
+  json-renderer@0.5.0:
+    dependencies:
+      zod: 4.6.7
+
+  json-schema-to-blocks@0.6.0:
+    dependencies:
+      blocks-schema: 0.6.0
+      json-renderer: 0.5.0
 
   json5@2.2.3: {}
 
@@ -3221,8 +3207,6 @@ snapshots:
   react@19.3.1: {}
 
   remove-accents@0.5.0: {}
-
-  require-from-string@2.0.2: {}
 
   reselect@5.3.0: {}
 
@@ -3480,6 +3464,8 @@ snapshots:
   xmlchars@2.2.0: {}
 
   yallist@3.1.1: {}
+
+  zod@4.6.7: {}
 
   zustand@4.5.7(@types/react@19.3.3)(react@19.3.1):
     dependencies:

@@ -247,11 +247,12 @@ it('keeps the card beside the top one usable and covered cards inert', async () 
     drawers = useWorkspaceDrawers();
     return null;
   }
-  const push = (id: string) =>
+  const push = (id: string, width?: number | string) =>
     act(() => {
       drawers.push({
         id,
         title: id,
+        width,
         Component: () => <button>{id} action</button>,
       });
     });
@@ -276,20 +277,35 @@ it('keeps the card beside the top one usable and covered cards inert', async () 
     await resize(1440);
     await push('one');
     await push('two');
-    await push('three');
+    await push('three', 624);
     const modal = () =>
       host.querySelector('[role="dialog"]')!.getAttribute('aria-modal');
     expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
     expect(modal()).toBeNull();
 
-    // Two 432px cards need 896px: 864px plus CardStack's 16px on each side.
-    await resize(896);
+    await resize(1088);
     expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
-    for (const width of [895, 800, 390]) {
-      await resize(width);
-      expect(['one', 'two', 'three'].map(inert)).toEqual([true, true, false]);
-      expect(modal()).toBe('true');
-    }
+    await resize(1087);
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, true, false]);
+    expect(modal()).toBe('true');
+
+    await resize(834);
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, false, false]);
+    expect(modal()).toBeNull();
+
+    await resize(390);
+    expect(['one', 'two', 'three'].map(inert)).toEqual([true, true, false]);
+    expect(modal()).toBe('true');
+
+    await resize(834);
+    await push('wide', 660);
+    expect(['three', 'wide'].map(inert)).toEqual([true, false]);
+    expect(modal()).toBe('true');
+
+    await push('unparsed', 'min(960px, 85vw)');
+    await push('regular');
+    expect(['unparsed', 'regular'].map(inert)).toEqual([true, false]);
+    expect(modal()).toBe('true');
   } finally {
     await act(() => root.unmount());
     host.remove();

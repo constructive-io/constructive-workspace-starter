@@ -5,6 +5,11 @@ packages:
 
 # A third-party release must be 2 days old before it can be installed.
 minimumReleaseAge: 2880
-minimumReleaseAgeExclude: ['@constructive-io/*']
+minimumReleaseAgeExclude:
+  - '@constructive-io/*'
+  - blocks-renderer
+  - blocks-schema
+  - json-renderer
+  - json-schema-to-blocks
 ignoredBuiltDependencies:
   - esbuild

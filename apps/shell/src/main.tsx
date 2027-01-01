@@ -39,8 +39,8 @@ createRoot(document.getElementById('root')!).render(
             store={store}
             className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
           />
-          <PortalRoot />
         </WorkspaceDrawerProvider>
+        <PortalRoot />
       </WorkspaceProvider>
     </TooltipProvider>
   </StrictMode>

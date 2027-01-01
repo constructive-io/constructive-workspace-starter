@@ -3,6 +3,7 @@
 @import '@constructive-io/ui/globals.css';
 @plugin "@tailwindcss/typography";
 @source "../node_modules/@constructive-io/ui/dist";
+@source "../node_modules/@constructive-workspace/*/dist";
 @source "../../../packages/workspace-chrome/src";
 @source "../../../examples";
 

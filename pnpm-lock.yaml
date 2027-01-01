@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@constructive-io/data': ^0.14.1
+  '@constructive-io/ui': ^0.31.1
+
 importers:
 
   .:
@@ -33,8 +37,8 @@ importers:
   apps/shell:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.27.0
-        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
+        specifier: ^0.31.1
+        version: 0.31.1(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/chrome':
         specifier: workspace:^
         version: link:../../packages/workspace-chrome
@@ -79,8 +83,8 @@ importers:
   examples/hello-pane:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.27.0
-        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
+        specifier: ^0.31.1
+        version: 0.31.1(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/chrome':
         specifier: workspace:^
         version: link:../../packages/workspace-chrome
@@ -98,8 +102,8 @@ importers:
   examples/terminal-drawer:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.27.0
-        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
+        specifier: ^0.31.1
+        version: 0.31.1(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/core':
         specifier: workspace:^
         version: link:../../packages/workspace
@@ -132,8 +136,8 @@ importers:
   packages/workspace-chrome:
     dependencies:
       '@constructive-io/ui':
-        specifier: ^0.27.0
-        version: 0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)
+        specifier: ^0.31.1
+        version: 0.31.1(5b0cb9c850093ed4acd9af7fb4f736f3)
       '@constructive-workspace/core':
         specifier: workspace:^
         version: link:../workspace
@@ -282,14 +286,14 @@ packages:
   '@constructive-io/tabular-import@0.4.0':
     resolution: {integrity: sha512-texE00JvfCTuOaExm6rIZ+tKbFP9jRe7RGb3R9L+UqJCGTd+p7Ky7AU53Wy9KqA6ynknbZfetQapSHA/fFPeOg==}
 
-  '@constructive-io/ui@0.27.0':
-    resolution: {integrity: sha512-QLCESxRXt7XC8nHAPca2an0qOm5NQv31VJePA+PP7h+cuRf2R9quTNuDs2PebIdelcD9VGsksNvk0Aszj1uT6w==}
+  '@constructive-io/ui@0.31.1':
+    resolution: {integrity: sha512-Hlp6qzTXTB+kJY2NVJ3qTSoU55lCi39ZjNaic46dwYzr9ZzBqyHUXWKXNIlIblYA8ocmla4A8AMDcMx8IiFKbQ==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.0.0
-      '@constructive-forms/country-flags': ^0.2.0
-      '@constructive-io/data': ^0.13.0
-      '@constructive-io/integration-icons': ^0.3.0
+      '@constructive-forms/country-flags': ^0.2.1
+      '@constructive-io/data': ^0.14.1
+      '@constructive-io/integration-icons': ^0.3.1
       '@constructive-io/react': ^1.24.0
       '@constructive-io/tabular-import': ^0.4.0
       '@internationalized/date': ^3.0.0
@@ -1122,14 +1126,14 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  blocks-renderer@0.6.0:
-    resolution: {integrity: sha512-jCJGnzoFIRCfs6KM+WFdbFWw1gUnkuMLrzX+kPzFBoQDRPU7dUGLen/ZVknSCRPq7KZEkrgChCt5pPqr0ZmcIw==}
+  blocks-renderer@0.6.3:
+    resolution: {integrity: sha512-cZLavDlsg/aw458RW/WjRLiMuziFjGoCzKCDE+/MwtZ25xod4lX5QkqxGrqA5AcNq2yq9RZTc+2P3vXageZl9A==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
-  blocks-schema@0.6.0:
-    resolution: {integrity: sha512-ehxF6hRB1djwT5Xi9ZCFBKgbJP2QQQtNPDV6Oi3JQlMWDTDrBlGJXmXCIdKc3vKX2OiarcG4hFzJnhLlfEj2JA==}
+  blocks-schema@0.7.0:
+    resolution: {integrity: sha512-GtXNDG9YJak/AlQIMQSw8RusPlTCVKyooxBntcZT+x2si4UqGm4Y8c9nOx7OYJjxTl9sH8TPtRjVzyLfCsnN+w==}
     engines: {node: '>=24.0.0'}
 
   browserslist@4.29.6:
@@ -1360,12 +1364,12 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  json-renderer@0.5.0:
-    resolution: {integrity: sha512-1N/JC/IrFdZOerBkE6rFfajJLAu3D0TQQeNz7tRSmybtTXCwi+810eGGqEv1Hu/5qV1fZaWkVMbMMcPq1s7veg==}
+  json-renderer@0.5.1:
+    resolution: {integrity: sha512-1v9ArGaK5jCA3Ovhcjq1JFnmfgS7kVCn6bNAj3nMTC9cEi2Ogc3eEIEFS4X3wSwSCI95jmw7KHkGzwCVjrOTsQ==}
     engines: {node: '>=24.0.0'}
 
-  json-schema-to-blocks@0.6.0:
-    resolution: {integrity: sha512-sqSmX9GirZiBeDvuf33pNpCX9E0QK5UyQja+Ezbg2GdOGpp1faH0XUGkEd07riMZyoVDunma23MRtLBXxuiaAQ==}
+  json-schema-to-blocks@0.6.2:
+    resolution: {integrity: sha512-QDeD1rKtEz4X/0uO4IfP1Sgiz1VUHibXR5weeIIOpDOIg6fwj/uJRwlw3UeRwZtiVATXOZFByZVhwLOVuLO8Kg==}
     engines: {node: '>=24.0.0'}
 
   json5@2.2.3:
@@ -2084,19 +2088,19 @@ snapshots:
   '@constructive-io/tabular-import@0.4.0':
     optional: true
 
-  '@constructive-io/ui@0.27.0(5b0cb9c850093ed4acd9af7fb4f736f3)':
+  '@constructive-io/ui@0.31.1(5b0cb9c850093ed4acd9af7fb4f736f3)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@internationalized/date': 3.12.4
       '@remixicon/react': 4.9.0(react@19.3.1)
       '@use-gesture/react': 10.3.1(react@19.3.1)
       '@xyflow/react': 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      blocks-renderer: 0.6.0(react@19.3.1)
-      blocks-schema: 0.6.0
+      blocks-renderer: 0.6.3(react@19.3.1)
+      blocks-schema: 0.7.0
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cmdk: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      json-schema-to-blocks: 0.6.0
+      json-schema-to-blocks: 0.6.2
       lucide-react: 0.577.0(react@19.3.1)
       match-sorter: 8.3.2
       motion: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2732,15 +2736,15 @@ snapshots:
 
   baseline-browser-mapping@2.11.42: {}
 
-  blocks-renderer@0.6.0(react@19.3.1):
+  blocks-renderer@0.6.3(react@19.3.1):
     dependencies:
-      blocks-schema: 0.6.0
-      json-renderer: 0.5.0
+      blocks-schema: 0.7.0
+      json-renderer: 0.5.1
       react: 19.3.1
 
-  blocks-schema@0.6.0:
+  blocks-schema@0.7.0:
     dependencies:
-      json-renderer: 0.5.0
+      json-renderer: 0.5.1
       zod: 4.6.7
 
   browserslist@4.29.6:
@@ -2980,14 +2984,14 @@ snapshots:
 
   jsesc@3.1.0: {}
 
-  json-renderer@0.5.0:
+  json-renderer@0.5.1:
     dependencies:
       zod: 4.6.7
 
-  json-schema-to-blocks@0.6.0:
+  json-schema-to-blocks@0.6.2:
     dependencies:
-      blocks-schema: 0.6.0
-      json-renderer: 0.5.0
+      blocks-schema: 0.7.0
+      json-renderer: 0.5.1
 
   json5@2.2.3: {}
 

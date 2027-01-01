@@ -3,13 +3,23 @@ packages:
   - 'examples/*'
   - 'apps/*'
 
+overrides:
+  '@constructive-io/data': '^0.14.1'
+  '@constructive-io/ui': '^0.31.1'
+
 # A third-party release must be 2 days old before it can be installed.
 minimumReleaseAge: 2880
 minimumReleaseAgeExclude:
+  - '@agentic-kit/*'
+  - '@constructive-forms/*'
   - '@constructive-io/*'
+  - '@constructive-workspace/*'
   - blocks-renderer
   - blocks-schema
+  - graphile-*
   - json-renderer
   - json-schema-to-blocks
+  - meta-to-blocks
+  - mime-bytes
 ignoredBuiltDependencies:
   - esbuild

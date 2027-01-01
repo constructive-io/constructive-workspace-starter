@@ -59,6 +59,29 @@ describe('findExtensions', () => {
     );
   });
 
+  it('discovers built dist entry points and skips companion library packages', () => {
+    const root = app({
+      '@constructive-workspace/chrome': extension('./src/index.tsx'),
+      '@constructive-workspace/plugin-sheets': extension('./dist/index.js'),
+      '@constructive-workspace/forms': extension('./dist/index.js'),
+      '@constructive-workspace/page-context': {},
+    });
+    const found = findExtensions(root, {
+      first: ['@constructive-workspace/chrome'],
+    });
+    expect(found.map((e) => e.name)).toEqual([
+      '@constructive-workspace/chrome',
+      '@constructive-workspace/plugin-sheets',
+      '@constructive-workspace/forms',
+    ]);
+    expect(found[1]?.specifier).toBe(
+      join(
+        root,
+        'node_modules/@constructive-workspace/plugin-sheets/dist/index.js'
+      )
+    );
+  });
+
   it('generates one static import per extension', () => {
     expect(
       generateModule([

@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import extensions from 'virtual:workspace-extensions';
 
+import { PortalRoot } from '@constructive-io/ui/portal';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import { initThemeMode } from '@constructive-workspace/chrome/settings';
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')!).render(
             store={store}
             className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
           />
+          <PortalRoot />
         </WorkspaceDrawerProvider>
       </WorkspaceProvider>
     </TooltipProvider>

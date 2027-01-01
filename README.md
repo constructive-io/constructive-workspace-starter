@@ -26,6 +26,116 @@ and Flow inspector), and the **Layout** menu switches between the demo layouts.
 Use the sidebar toggle or Ctrl/⌘+\ to switch between the labeled sidebar and
 the icon rail. The Terminal drawer opens with Ctrl/⌘+J.
 
+## Install published plugins
+
+Six `@constructive-workspace/*` packages are published on npm and ready to compose in `apps/shell`:
+
+| Package                                       | What it provides                                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@constructive-workspace/plugin-constructive` | Named GraphQL APIs (`constructive.apis`), auth sign-in (`constructive.account`), `createConstructiveWorkspace`, and `constructiveOf(store)` |
+| `@constructive-workspace/plugin-sheets`       | Spreadsheet grid (`sheets.grid`), table picker (`sheets.tables`), database connection (`sheets.connect`), and `sheets.workspace` layout     |
+| `@constructive-workspace/plugin-storage`      | Bucket and file browser (`storage.browser`) with uploads, previews, and drawer inspection                                                   |
+| `@constructive-workspace/forms`               | Forms list (`forms.list`), visual form builder (`forms.builder`), publish/share commands, and `forms.workspace` layout                      |
+| `@constructive-workspace/assistant`           | Collapsible workspace chat panel (`assistant.panel`, Ctrl/⌘+Shift+A) powered by `agentic-kit` and live page context                         |
+| `@constructive-workspace/page-context`        | Companion `PageContextProvider` and plugin context/action registry used by forms and assistant (library package, not an extension)          |
+
+Install whichever packages you need into `apps/shell`:
+
+```sh
+pnpm --filter @constructive-workspace/shell add \
+  @constructive-workspace/plugin-constructive \
+  @constructive-workspace/plugin-sheets \
+  @constructive-workspace/plugin-storage \
+  @constructive-workspace/forms \
+  @constructive-workspace/assistant \
+  @constructive-workspace/page-context
+```
+
+`@constructive-workspace/vite-plugin` automatically discovers every installed extension package via its `constructive.workspace.extension` entry and includes it in `virtual:workspace-extensions`. `apps/shell/src/index.css` already scans `node_modules/@constructive-workspace/*/dist` for Tailwind utilities, and `apps/shell/vite.config.ts` deduplicates React, core, chrome, page context, and Blocks UI.
+
+If you install `@constructive-workspace/plugin-sheets`, also add `@constructive-io/sheets` to `apps/shell` and import its stylesheet in `apps/shell/src/index.css`:
+
+```css
+@import '@constructive-io/sheets/styles.css';
+```
+
+### Compose installed plugins in `apps/shell/src/main.tsx`
+
+To wire up Constructive APIs/auth, Forms, Assistant, and Page Context together, swap `createWorkspaceStore` for `createConstructiveWorkspace` and wrap `<WorkspaceProvider>` in `<PageContextProvider>`:
+
+```tsx
+import './index.css';
+
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import extensions from 'virtual:workspace-extensions';
+
+import { PortalRoot } from '@constructive-io/ui/portal';
+import { TooltipProvider } from '@constructive-io/ui/tooltip';
+import { createAssistantService } from '@constructive-workspace/assistant';
+import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
+import { initThemeMode } from '@constructive-workspace/chrome/settings';
+import {
+  Workspace,
+  WorkspaceProvider,
+} from '@constructive-workspace/core/react';
+import {
+  createFormsService,
+  createInMemoryFormPageAdapter,
+} from '@constructive-workspace/forms';
+import { PageContextProvider } from '@constructive-workspace/page-context';
+import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+
+const stopThemeSync = initThemeMode();
+const assistantService = createAssistantService();
+const formsService = createFormsService({
+  adapter: createInMemoryFormPageAdapter(),
+});
+
+const { store, dispose } = createConstructiveWorkspace({
+  extensions,
+  frame: 'terminal.drawer',
+  layout: 'sheets.workspace',
+  services: {
+    assistant: assistantService,
+    forms: formsService,
+  },
+});
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    stopThemeSync();
+    dispose();
+  });
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <TooltipProvider delay={350}>
+      <PageContextProvider className="h-full">
+        <WorkspaceProvider store={store}>
+          <WorkspaceDrawerProvider>
+            <Workspace
+              store={store}
+              className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+            />
+          </WorkspaceDrawerProvider>
+          <PortalRoot />
+        </WorkspaceProvider>
+      </PageContextProvider>
+    </TooltipProvider>
+  </StrictMode>
+);
+```
+
+Then run `pnpm dev` and switch between plugin layouts from the **Layout** menu or command line:
+
+- `layout sheets.workspace` — connect a Constructive database and edit tables
+- `layout storage.browser` — browse buckets and upload files
+- `layout forms.workspace` — list, build, and publish forms
+- `layout assistant.workspace` — open the collapsible assistant panel
+- `layout constructive.setup` — manage named GraphQL APIs and sign in
+
 ## How the workspace fits together
 
 Two design specs explain how the workspace fits together. These public references describe what's implemented in this starter:
@@ -50,7 +160,7 @@ omit the destination: run `move <pane> -d column` for a split below or
 
 In a flow, nodes declare inputs and outputs, and connections pass data from one node's outputs to another's inputs. An extension registers a node type with `defineNode`: its serializable port and property definitions are separate from its typed `run` function. See the [greeting node](examples/hello-pane/src/nodes.ts) for a minimal example. The core registers node types and can run an individual node; it does not ship a graph editor or graph evaluator.
 
-The companion [Constructive Workspace Plugins](https://github.com/constructive-io/constructive-workspace-plugins) repository shows how those pieces extend a host. Its [Flow Studio demo](https://github.com/constructive-io/constructive-workspace-plugins#develop) combines [flow graphs](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph), [parameters](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/parameters), and a [run log](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/run-log), using followers to inspect graphs without hard-coding those relationships into the shell. See that repo's [installation instructions](https://github.com/constructive-io/constructive-workspace-plugins#use-a-plugin-in-a-workspace-app) for git dependencies and required companion plugins. The starter's own Flow inspector uses sample data to demonstrate navigation; it doesn't execute the flow.
+The companion [Constructive Workspace Plugins](https://github.com/constructive-io/constructive-workspace-plugins) repository hosts the published `@constructive-workspace/*` npm packages along with additional source plugins such as [flow graphs](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph), [parameters](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/parameters), and a [run log](https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/run-log). The starter's own Flow inspector uses sample data to demonstrate navigation; it doesn't execute the flow.
 
 ## Write and register a custom plugin
 
